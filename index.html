@@ -68,7 +68,13 @@ h1{font-size:34px;line-height:1.05;font-weight:900;margin:0;letter-spacing:-.5px
 #speeds{display:flex;gap:4px;background:var(--bg);border-radius:12px;padding:3px}#speeds button{min-height:34px;padding:0 9px;font-size:13px;border-radius:9px;border:0;background:none}#speeds button.on{background:var(--ink);color:var(--bg)}
 #hwc{display:block;width:100%;height:190px;border-radius:10px}</style>
 <div id="hw" hidden><div class="top"><b>Chord highway</b><div id="speeds"></div></div><canvas id="hwc" aria-label="Scrolling chord chart"></canvas></div>
-<a href="http://maiden.local:8765" style="display:flex;align-items:center;justify-content:center;min-height:48px;margin:-4px 0 14px;border-radius:14px;border:1px solid var(--teal);color:var(--teal);font-weight:700;text-decoration:none">♫ Song mode: play along with a real song (home Wi-Fi)</a>
+<style>#songLink{position:relative;display:grid;grid-template-columns:52px 1fr 24px;align-items:center;gap:14px;margin:0 0 14px;padding:14px 16px;border-radius:20px;text-decoration:none;color:#fff;overflow:hidden;
+background:linear-gradient(135deg,#3ec7b8 0%,#2a8fb0 45%,#6b3fa8 100%);box-shadow:0 10px 30px -10px #3ec7b880,inset 0 1px 0 #ffffff40}
+#songLink::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 100% 0%,#ffffff30,transparent 60%);pointer-events:none}
+#songLink .ic{width:52px;height:52px;border-radius:16px;background:#ffffff26;display:grid;place-items:center;font-size:28px;box-shadow:inset 0 0 0 1px #ffffff40}
+#songLink b{display:block;font-size:20px;line-height:1.1;font-weight:900;letter-spacing:-.2px}#songLink small{display:block;font-size:13px;opacity:.9;margin-top:3px;font-weight:600}
+#songLink .go{font-size:26px;font-weight:900;opacity:.9}#songLink:active{transform:scale(.98)}</style>
+<a id="songLink" href="http://192.168.1.110:8765/"><span class="ic">♫</span><span><b>Song mode</b><small>Play along with real songs · home Wi-Fi</small></span><span class="go">›</span></a>
 <div id="msg">Tap Start jamming, then strum. Drums come in when your tempo is found.</div>
 <style>.strips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.strip{display:grid;justify-items:center;gap:8px}.strip button{width:100%}.val{font-size:14px;color:var(--dim);font-weight:700}
 .fader{position:relative;width:52px;height:190px;border-radius:14px;background:var(--bg);border:1px solid var(--line);touch-action:none;cursor:ns-resize}.fader .fill{position:absolute;left:24px;right:24px;bottom:12px;border-radius:4px;background:var(--hot)}.fader .rail{position:absolute;left:24px;right:24px;top:12px;bottom:12px;border-radius:4px;background:var(--line)}.fader .knob{position:absolute;left:6px;right:6px;height:26px;margin-bottom:-13px;border-radius:8px;background:var(--ink);box-shadow:0 2px 6px #0008}.fader .knob::after{content:"";position:absolute;left:8px;right:8px;top:12px;height:2px;background:var(--hot)}.strip.off .fader{opacity:.4}</style>
