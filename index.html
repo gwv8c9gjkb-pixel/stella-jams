@@ -206,7 +206,7 @@ function initAudio(){
  setTimeout(preload,0);
  bassBus=ctx.createGain();bassBus.gain.value=S.bassVol/100*.9;bassBus.connect(master);
  keysBus=ctx.createGain();keysBus.gain.value=S.keysVol/100;keysBus.connect(master);keysBus.connect(verb);
- guitarBus=ctx.createGain();guitarBus.gain.value=S.gVol/100;guitarBus.connect(master);guitarBus.connect(verb);
+ guitarBus=ctx.createGain();guitarBus.gain.value=S.gVol/100*3;{const gc=ctx.createDynamicsCompressor();gc.threshold.value=-18;gc.ratio.value=4;gc.attack.value=.003;gc.release.value=.2;guitarBus.connect(gc);gc.connect(master);gc.connect(verb)}
  percBus=ctx.createGain();percBus.gain.value=S.percVol/100;percBus.connect(master);percBus.connect(verb);
  noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
  const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -246,7 +246,7 @@ function midiChord(){const t=ctx.currentTime,pcs=new Set([...held.keys()].map(n=
  if(pcs.size<3)return;let best=-9,br=0,bm=false;for(let r=0;r<12;r++)for(const mi of[false,true]){const T=[r,(r+(mi?3:4))%12,(r+7)%12];let sc=T.filter(p=>pcs.has(p)).length*2-[...pcs].filter(p=>!T.includes(p)&&p!==(r+10)%12&&p!==(r+11)%12).length;if(sc>best){best=sc;br=r;bm=mi}}
  if(best>=4&&(chord.root!==br||chord.minor!==bm)){chord={root:br,minor:bm};showChord()}}
 function midiMsg(e){const [st,n,vel]=e.data,cmd=st&0xf0;if(!ctx)return;
- if(cmd===0x90&&vel>0){const t=ctx.currentTime;gStop(held.get(n));held.set(n,gPlay(n,Math.pow(vel/127,.8)));notes.push({n,t});if(notes.length>200)notes.splice(0,100);
+ if(cmd===0x90&&vel>0){const t=ctx.currentTime;gStop(held.get(n));held.set(n,gPlay(n,.4+.6*Math.pow(vel/127,.8)));notes.push({n,t});if(notes.length>200)notes.splice(0,100);
   if(t-lastMidiOnset>.07){lastMidiOnset=t;if(listening)onOnset(t)}
   if(S.harm==='follow')midiChord()}
  else if(cmd===0x80||(cmd===0x90&&vel===0)){gStop(held.get(n));held.delete(n)}}
@@ -261,7 +261,7 @@ async function connectMidi(){if(!navigator.requestMIDIAccess){$('midiMsg').textC
    $('midiMsg').textContent=midiOn?'Play away. Start jamming now listens to the Jammy instead of the mic, and with My chord chart the highway turns green when she hits the chord on time.':'No MIDI device found. Check the USB cable, then tap Connect again.';preload()};
   acc.onstatechange=hook;hook()}catch(e){$('midiMsg').textContent='MIDI access was blocked. Allow it in Chrome’s site settings and try again.'}}
 $('midiBtn').onclick=connectMidi;
-$('gvol').oninput=e=>{S.gVol=+e.target.value;save();if(guitarBus)guitarBus.gain.value=S.gVol/100};
+$('gvol').oninput=e=>{S.gVol=+e.target.value;save();if(guitarBus)guitarBus.gain.value=S.gVol/100*3};
 function realUI(have,need,bad){const b=$('realBtn');if(!b)return;b.classList.toggle('on',S.real);
  b.textContent=!S.real?'Real instruments: off (synth sounds)':need&&have<need?'Real instruments: loading '+Math.round(have/need*100)+'%':bad>need/2?'Real instruments: couldn’t load (using synth)':'Real instruments: on'}
 const KITS={studio:{k0:120,k1:46,kd:.45,kc:.22,sn:.7,sbp:2100,st:.45,hf:10000,hd:1,lp:20000},

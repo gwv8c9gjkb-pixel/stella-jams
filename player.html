@@ -135,10 +135,11 @@ function apply(){const anySolo=STEMS.some(([k])=>mix[k].s);
  for(const [k] of LANES()){const m=MX(k),live=!m.m&&(k==='jammy'||!anySolo||m.s),f=document.querySelector(`.fader[data-k="${k}"]`);if(!f)continue;const px=m.v/100*(f.clientHeight-24);
   f.querySelector('.fill').style.height=px+'px';f.querySelector('.knob').style.bottom=12+px+'px';f.nextElementSibling.textContent=m.v;
   $('st-'+k).classList.toggle('quiet',!live);document.querySelector(`[data-m="${k}"]`).classList.toggle('on',m.m);if(k!=='jammy')document.querySelector(`[data-s="${k}"]`).classList.toggle('on',m.s);
-  if(gains[k])gains[k].gain.setTargetAtTime(live?Math.pow(m.v/100,2)*1.4:0,ctx.currentTime,.03)}
+  if(gains[k])gains[k].gain.setTargetAtTime(live?Math.pow(m.v/100,2)*1.4*(k==='jammy'?4:1):0,ctx.currentTime,.03)}
  try{localStorage.setItem('songmix-'+cur,JSON.stringify(mix));localStorage.setItem('songjammy',JSON.stringify(J))}catch(e){}}
 
-function mkctx(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();for(const [k] of [...STEMS,['jammy']]){gains[k]=ctx.createGain();gains[k].connect(ctx.destination)}}
+function mkctx(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();for(const [k] of [...STEMS,['jammy']]){gains[k]=ctx.createGain();gains[k].connect(ctx.destination)}
+ const comp=ctx.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=4;comp.attack.value=.003;comp.release.value=.2;gains.jammy.disconnect();gains.jammy.connect(comp);comp.connect(ctx.destination)}
 // ---- Jammy / any MIDI guitar (Chrome on a computer)
 let midiOn=false;const held=new Map(),gbuf={};
 const SF='https://cdn.jsdelivr.net/npm/soundfont-for-samplers@0.0.3/FluidR3_GM/',NN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
@@ -151,7 +152,7 @@ function gPlay(n,v){const b=gbuf[J.tone+'|'+n],g=ctx.createGain();g.connect(gain
  return {src,g}}
 function gStop(h){if(!h)return;const t=ctx.currentTime;h.g.gain.cancelScheduledValues(t);h.g.gain.setValueAtTime(h.g.gain.value,t);h.g.gain.setTargetAtTime(0,t,.06);try{h.src.stop(t+.5)}catch(e){}}
 function midiMsg(e){const [st,n,vel]=e.data,cmd=st&0xf0;if(!ctx)return;
- if(cmd===0x90&&vel>0){gStop(held.get(n));held.set(n,gPlay(n,Math.pow(vel/127,.8)))}
+ if(cmd===0x90&&vel>0){gStop(held.get(n));held.set(n,gPlay(n,.4+.6*Math.pow(vel/127,.8)))}
  else if(cmd===0x80||(cmd===0x90&&vel===0)){gStop(held.get(n));held.delete(n)}}
 async function connectMidi(){mkctx();ctx.resume();
  if(!navigator.requestMIDIAccess){$('midiMsg').textContent='This browser can’t read MIDI. Use Chrome on a computer and plug the Jammy in by USB.';return}
