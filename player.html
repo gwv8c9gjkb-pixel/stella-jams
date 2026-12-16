@@ -178,6 +178,8 @@ $('play').onclick=()=>{if(!bufs.vocals)return;playing?stop():start()};
 $('back').onclick=()=>seekTo(pos()-10);$('restart').onclick=()=>seekTo(0);
 $('mixbtn').onclick=()=>{document.body.classList.toggle('showmix');$('mixbtn').textContent=document.body.classList.contains('showmix')?'Hide faders':'Show faders'};
 if(navigator.requestMIDIAccess)document.body.classList.add('hasmidi');
+else if(!window.isSecureContext&&!/iPhone|iPad|Android/.test(navigator.userAgent)){document.body.classList.add('hasmidi');$('midiBtn').hidden=true;
+ $('midiMsg').innerHTML='Jammy is blocked on this address because Chrome only allows MIDI on secure pages. One-time fix: open <b>chrome://flags/#unsafely-treat-insecure-origin-as-secure</b>, add <b>'+esc(location.origin)+'</b>, set it to Enabled, then Relaunch.'}
 $('midiBtn').onclick=connectMidi;$('gtone').value=J.tone;$('gtone').onchange=e=>{J.tone=e.target.value;held.forEach(gStop);held.clear();gload();apply()};
 $('spdrow').onclick=async e=>{const v=+e.target.dataset.spd;if(!v||v===SPD||!cur)return;
  const was=playing;stop();SPD=v;for(const b of document.querySelectorAll('.spd'))b.classList.toggle('on',+b.dataset.spd===v);
