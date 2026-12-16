@@ -124,7 +124,7 @@ function apply(){const anySolo=STEMS.some(([k])=>mix[k].s);
 async function open(id,name){try{navigator.audioSession.type='playback'}catch(e){}stop();cur=id;offset=0;bufs={};
  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();for(const [k] of STEMS){gains[k]=ctx.createGain();gains[k].connect(ctx.destination)}}
  fresh();try{Object.assign(mix,JSON.parse(localStorage.getItem('songmix-'+id)||'{}'))}catch(e){}
- $('mixer').hidden=false;$('title').textContent=name;{const m=SONGS.find(x=>x.id===id)||{};$('credit').innerHTML=m.credit?esc(m.credit)+(m.page?` · <a href="${esc(m.page)}" target="_blank" rel="noopener">source</a>`:''):''}strips();apply();$('play').textContent='Loading…';$('play').disabled=true;
+ $('mixer').hidden=false;$('title').textContent=name;$('mixer').scrollIntoView({behavior:'smooth',block:'start'});{const m=SONGS.find(x=>x.id===id)||{};$('credit').innerHTML=m.credit?esc(m.credit)+(m.page?` · <a href="${esc(m.page)}" target="_blank" rel="noopener">source</a>`:''):''}strips();apply();$('play').textContent='Loading…';$('play').disabled=true;
  await Promise.all(STEMS.map(async([k])=>{const a=await (await fetch('/stem/'+id+'/'+k+'.mp3')).arrayBuffer();bufs[k]=await new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))}));
  dur=Math.max(...STEMS.map(([k])=>bufs[k].duration));$('play').textContent='Play';$('play').disabled=false;if(!ticking){ticking=true;tick()}}
 
