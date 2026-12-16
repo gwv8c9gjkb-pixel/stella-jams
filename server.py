@@ -145,6 +145,14 @@ class H(BaseHTTPRequestHandler):
             write_meta(sid, {'name': os.path.splitext(name)[0], 'file': fname, 'status': 'waiting', 'added': time.time()})
             threading.Thread(target=split, args=(sid,), daemon=True).start()
             return self.send(200, {'id': sid})
+        if u.path == '/selfupdate':
+            cmd = 'sleep 1; curl -fsSL https://gwv8c9gjkb-pixel.github.io/stella-jams/update.sh | bash'
+            try:
+                subprocess.Popen(['systemd-run', '--user', '--collect', 'bash', '-c', cmd],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception:
+                subprocess.Popen(['setsid', 'bash', '-c', cmd], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            return self.send(200, {'ok': True})
         if u.path == '/openverse':
             n = int(self.headers.get('Content-Length', 0))
             try: oid = str(json.loads(self.rfile.read(n) if 0 < n < 10000 else b'{}').get('id', ''))

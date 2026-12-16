@@ -54,7 +54,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 <body>
 <main>
 <h1>Song mode</h1>
-<p class="hint" style="margin-top:0">Load a song she owns. Maiden splits it into parts, then pull any part down to play or sing it yourself. Works on your home Wi-Fi.</p>
+<p class="hint" style="margin-top:0">Load a song she owns. Maiden splits it into parts, then pull any part down to play or sing it yourself. Works anywhere your phone is on Tailscale.</p>
 
 <section><h2>Songs</h2><div id="songs"><small>Loading…</small></div></section>
 <section id="mixer" hidden>
@@ -201,5 +201,7 @@ prev.onended=stopPrev;
 list();loadLib();
 }
 </script>
+<section><h2>Update Song mode</h2><p class="hint">Pulls the newest version onto Maiden. The page reloads by itself in about 15 seconds.</p><button id="selfup">Update now</button></section>
+<script>$('selfup').onclick=async()=>{const b=$('selfup');b.disabled=true;b.textContent='Updating…';try{await fetch('/selfupdate',{method:'POST'})}catch(e){}setTimeout(()=>location.reload(),15000)};</script>
 </body>
 </html>
