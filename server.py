@@ -54,6 +54,20 @@ def fetch_then_split(sid, url):
         m['status'] = 'error'; m['error'] = 'download failed: ' + str(e); write_meta(sid, m); return
     split(sid)
 
+SPEEDS = {'0.5', '0.6', '0.7', '0.8', '0.9'}
+_slow_lock = threading.Lock(); _slow_locks = {}
+def slowed(f, sp):
+    # pitch-preserving slow-down (ffmpeg atempo), cached next to the stem
+    out = f[:-4] + '@' + sp + '.mp3'
+    with _slow_lock: lk = _slow_locks.setdefault(out, threading.Lock())
+    with lk:
+        if not os.path.exists(out):
+            tmp = out + '.tmp.mp3'
+            r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', f, '-filter:a', 'atempo=' + sp, '-q:a', '4', tmp])
+            if r.returncode != 0: return None
+            os.replace(tmp, out)
+    return out
+
 def meta_path(sid): return os.path.join(SONGS, sid, 'meta.json')
 def read_meta(sid):
     with open(meta_path(sid)) as f: return json.load(f)
@@ -124,7 +138,10 @@ class H(BaseHTTPRequestHandler):
         mm = re.fullmatch(r'/stem/([\w-]+)/(\w+)\.mp3', p)
         if mm and mm.group(2) in STEMS:
             f = os.path.join(SONGS, mm.group(1), mm.group(2) + '.mp3')
-            if os.path.exists(f):
+            sp = parse_qs(urlparse(self.path).query).get('speed', [''])[0]
+            if os.path.exists(f) and sp in SPEEDS:
+                f = slowed(f, sp)
+            if f and os.path.exists(f):
                 with open(f, 'rb') as fh: return self.send(200, fh.read(), 'audio/mpeg', {'Cache-Control': 'max-age=31536000'})
         self.send(404, {'error': 'not found'})
     def do_POST(self):

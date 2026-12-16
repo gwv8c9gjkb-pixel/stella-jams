@@ -52,6 +52,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 #jamrow,#midiMsg{display:none}body.hasmidi #jamrow,body.hasmidi #midiMsg{display:flex}body.hasmidi #midiMsg{display:block}
 .strip.jam span{color:#3ec7b8}.strip.jam .fill{background:#3ec7b8}
 #gtone{background:#1b1226;color:#fff;border:1px solid #4a3a5e;border-radius:12px;padding:0 12px;min-height:44px;font:inherit}
+#spdrow{align-items:center;gap:6px;flex-wrap:wrap}#spdrow .lbl{font-size:13px;color:var(--dim);font-weight:700;margin-right:2px}.spd{min-height:38px;padding:0 10px;font-size:14px}.spd.on{background:#3ec7b8;color:#062a26;border-color:#3ec7b8}
 #midiBtn.on{background:#3ec7b8;color:#062a26;border-color:#3ec7b8}
 </style>
 </head>
@@ -68,6 +69,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 <div class="row" id="jamrow" style="margin-top:10px"><button id="midiBtn">Connect Jammy</button><select id="gtone" hidden aria-label="Jammy sound"><option value="electric_guitar_clean">Clean electric</option><option value="overdriven_guitar">Overdrive</option><option value="distortion_guitar">Distortion</option><option value="acoustic_guitar_steel">Acoustic steel</option><option value="acoustic_guitar_nylon">Nylon classical</option></select></div>
 <p class="hint" id="midiMsg">Jammy (or any MIDI guitar): plug it into this computer by USB and tap Connect. Chrome on a computer only.</p>
 <div class="transport" style="margin-top:14px"><button id="play">Play</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="time">0:00</span></div>
+<div class="row" id="spdrow"><span class="lbl">Speed</span><button class="spd" data-spd="0.5">50%</button><button class="spd" data-spd="0.6">60%</button><button class="spd" data-spd="0.7">70%</button><button class="spd" data-spd="0.8">80%</button><button class="spd" data-spd="0.9">90%</button><button class="spd on" data-spd="1">100%</button></div>
 <div class="row"><button id="back">⟲ 10 s</button><button id="restart">From the top</button><button id="reset">Reset faders</button><button id="mixbtn">Show faders</button></div>
 <p class="hint" id="mixhint">M mutes a part; S plays only the soloed parts. Tip: pull Guitar down for her to solo, Vocals down to sing, Drums down to play drums.</p>
 </section>
@@ -94,7 +96,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 {
 const $=id=>document.getElementById(id);
 const STEMS=[['vocals','Vocals'],['drums','Drums'],['bass','Bass'],['guitar','Guitar'],['piano','Piano'],['other','Other']];
-let ticking=false,ctx,cur=null,bufs={},gains={},srcs=[],playing=false,startAt=0,offset=0,dur=0;
+let SPD=1,ticking=false,ctx,cur=null,bufs={},gains={},srcs=[],playing=false,startAt=0,offset=0,dur=0;
 const mix={};const fresh=()=>{for(const [k] of STEMS)mix[k]={v:80,m:false,s:false}};fresh();
 let J={v:80,m:false,tone:'electric_guitar_clean'};try{Object.assign(J,JSON.parse(localStorage.getItem('songjammy')||'{}'))}catch(e){}
 const MX=k=>k==='jammy'?J:mix[k];
@@ -161,20 +163,25 @@ async function open(id,name){try{navigator.audioSession.type='playback'}catch(e)
  CH=null;loadChords(id);
  fresh();try{Object.assign(mix,JSON.parse(localStorage.getItem('songmix-'+id)||'{}'))}catch(e){}
  $('mixer').hidden=false;$('title').textContent=name;$('mixer').scrollIntoView({behavior:'smooth',block:'start'});{const m=SONGS.find(x=>x.id===id)||{};$('credit').innerHTML=m.credit?esc(m.credit)+(m.page?` · <a href="${esc(m.page)}" target="_blank" rel="noopener">source</a>`:''):''}strips();apply();$('play').textContent='Loading…';$('play').disabled=true;
- await Promise.all(STEMS.map(async([k])=>{const a=await (await fetch('/stem/'+id+'/'+k+'.mp3')).arrayBuffer();bufs[k]=await new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))}));
- dur=Math.max(...STEMS.map(([k])=>bufs[k].duration));$('play').textContent='Play';$('play').disabled=false;if(!ticking){ticking=true;tick()}}
+ await loadStems(id);if(!ticking){ticking=true;tick()}}
+async function loadStems(id){const sp=SPD,nb={};$('play').textContent=sp<1?'Slowing down…':'Loading…';$('play').disabled=true;
+ await Promise.all(STEMS.map(async([k])=>{const a=await (await fetch('/stem/'+id+'/'+k+'.mp3'+(sp<1?'?speed='+sp:''))).arrayBuffer();nb[k]=await new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))}));
+ if(id!==cur||sp!==SPD)return false;bufs=nb;dur=Math.max(...STEMS.map(([k])=>bufs[k].duration))*sp;$('play').textContent='Play';$('play').disabled=false;return true}
 
 function start(){ctx.resume();srcs=STEMS.map(([k])=>{const s=ctx.createBufferSource();s.buffer=bufs[k];s.connect(gains[k]);return s});
- startAt=ctx.currentTime+.05;for(const s of srcs)s.start(startAt,offset);playing=true;$('play').textContent='Pause';document.body.classList.add('playing');$('mixer').scrollIntoView({behavior:'smooth',block:'start'});
+ startAt=ctx.currentTime+.05;for(const s of srcs)s.start(startAt,Math.min(offset/SPD,s.buffer.duration-.01));playing=true;$('play').textContent='Pause';document.body.classList.add('playing');$('mixer').scrollIntoView({behavior:'smooth',block:'start'});
  srcs[0].onended=()=>{if(playing&&pos()>=dur-.2){stop();offset=0}}}
 function stop(){for(const s of srcs){try{s.onended=null;s.stop()}catch(e){}}srcs=[];if(playing)offset=pos();playing=false;$('play').textContent='Play';document.body.classList.remove('playing')}
-const pos=()=>playing?Math.min(dur,offset+ctx.currentTime-startAt):offset;
+const pos=()=>playing?Math.min(dur,offset+(ctx.currentTime-startAt)*SPD):offset;
 const seekTo=t=>{const p=playing;stop();offset=Math.max(0,Math.min(dur,t));if(p)start()};
 $('play').onclick=()=>{if(!bufs.vocals)return;playing?stop():start()};
 $('back').onclick=()=>seekTo(pos()-10);$('restart').onclick=()=>seekTo(0);
 $('mixbtn').onclick=()=>{document.body.classList.toggle('showmix');$('mixbtn').textContent=document.body.classList.contains('showmix')?'Hide faders':'Show faders'};
 if(navigator.requestMIDIAccess)document.body.classList.add('hasmidi');
 $('midiBtn').onclick=connectMidi;$('gtone').value=J.tone;$('gtone').onchange=e=>{J.tone=e.target.value;held.forEach(gStop);held.clear();gload();apply()};
+$('spdrow').onclick=async e=>{const v=+e.target.dataset.spd;if(!v||v===SPD||!cur)return;
+ const was=playing;stop();SPD=v;for(const b of document.querySelectorAll('.spd'))b.classList.toggle('on',+b.dataset.spd===v);
+ if(await loadStems(cur)&&was)start()};
 $('reset').onclick=()=>{fresh();apply()};
 $('seek').oninput=e=>seekTo(e.target.value/1000*dur);
 function tick(){if(playing||CH)drawChords();if(dur){$('time').textContent=fmt(pos())+' / '+fmt(dur);if(document.activeElement!==$('seek'))$('seek').value=pos()/dur*1000}requestAnimationFrame(tick)}
