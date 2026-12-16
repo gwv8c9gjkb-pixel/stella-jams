@@ -53,6 +53,14 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 <h1>Song mode</h1>
 <p class="hint" style="margin-top:0">Load a song she owns. Maiden splits it into parts, then pull any part down to play or sing it yourself. Works on your home Wi-Fi.</p>
 
+<section><h2>Songs</h2><div id="songs"><small>Loading…</small></div></section>
+<section id="mixer" hidden>
+<h2 id="title">Mixer</h2><div id="credit"></div>
+<div class="strips" id="strips"></div>
+<div class="transport" style="margin-top:14px"><button id="play">Play</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="time">0:00</span></div>
+<div class="row"><button id="back">⟲ 10 s</button><button id="restart">From the top</button><button id="reset">Reset faders</button></div>
+<p class="hint">M mutes a part; S plays only the soloed parts. Tip: pull Guitar down for her to solo, Vocals down to sing, Drums down to play drums.</p>
+</section>
 <section>
 <label class="pick">＋ Load a song<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.aac"></label>
 <p class="hint" id="up">MP3, M4A, WAV or FLAC. Splitting takes a minute or two; you can leave this page and come back.</p>
@@ -69,15 +77,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 <div id="lib"><small>Loading…</small></div>
 <p class="hint">Real band recordings from the Cambridge-MT free multitrack library, shared for practice and learning. Tap Open to hear it on their site (▶). To use one, tap its Full Preview MP3 there, download it, then come back and tap + Load a song.</p>
 </section>
-<section><h2>Songs</h2><div id="songs"><small>Loading…</small></div></section>
 
-<section id="mixer" hidden>
-<h2 id="title">Mixer</h2><div id="credit"></div>
-<div class="strips" id="strips"></div>
-<div class="transport" style="margin-top:14px"><button id="play">Play</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="time">0:00</span></div>
-<div class="row"><button id="back">⟲ 10 s</button><button id="restart">From the top</button><button id="reset">Reset faders</button></div>
-<p class="hint">M mutes a part; S plays only the soloed parts. Tip: pull Guitar down for her to solo, Vocals down to sing, Drums down to play drums.</p>
-</section>
 </main>
 
 <script>
