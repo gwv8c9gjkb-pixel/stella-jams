@@ -2,6 +2,8 @@
 """Stella Jams song splitter: runs on Maiden, home Wi-Fi only.
 Upload a song file, Demucs splits it into vocals/drums/bass/guitar/piano/other, the player mixes them."""
 import json, os, re, subprocess, sys, threading, time, uuid, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import chords as chordmod
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
 
@@ -70,9 +72,19 @@ def split(sid):
         if r.returncode == 0 and all(os.path.exists(os.path.join(outdir, s + '.mp3')) for s in STEMS):
             for s in STEMS: os.replace(os.path.join(outdir, s + '.mp3'), os.path.join(d, s + '.mp3'))
             m['status'] = 'ready'
+            threading.Thread(target=make_chords, args=(sid,), daemon=True).start()
         else:
             m['status'] = 'error'; m['error'] = (r.stderr or '')[-800:]
         m['took'] = round(time.time() - m['started']); write_meta(sid, m)
+
+chord_jobs = set()
+def make_chords(sid):
+    if sid in chord_jobs: return
+    chord_jobs.add(sid)
+    try: chordmod.run(os.path.join(SONGS, sid))
+    except Exception as e:
+        with open(os.path.join(SONGS, sid, 'chords.json'), 'w') as f: json.dump({'error': str(e)}, f)
+    finally: chord_jobs.discard(sid)
 
 class H(BaseHTTPRequestHandler):
     def send(self, code, body, ctype='application/json', extra=None):
@@ -100,6 +112,15 @@ class H(BaseHTTPRequestHandler):
         if mm:
             try: return self.send(200, read_meta(mm.group(1)))
             except Exception: return self.send(404, {'error': 'not found'})
+        mm = re.fullmatch(r'/chords/([\w-]+)', p)
+        if mm:
+            sid = mm.group(1); f = os.path.join(SONGS, sid, 'chords.json')
+            if os.path.exists(f):
+                with open(f, 'rb') as fh: return self.send(200, fh.read())
+            try: ready = read_meta(sid).get('status') == 'ready'
+            except Exception: return self.send(404, {'error': 'not found'})
+            if ready: threading.Thread(target=make_chords, args=(sid,), daemon=True).start()
+            return self.send(200, {'working': True})
         mm = re.fullmatch(r'/stem/([\w-]+)/(\w+)\.mp3', p)
         if mm and mm.group(2) in STEMS:
             f = os.path.join(SONGS, mm.group(1), mm.group(2) + '.mp3')

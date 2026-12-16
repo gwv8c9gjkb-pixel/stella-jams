@@ -45,6 +45,9 @@ a.open{display:flex;align-items:center;min-height:44px;padding:0 14px;border-rad
 input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 #time{font-variant-numeric:tabular-nums;color:var(--dim);font-size:14px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#hwwrap{display:none;margin:4px 0 12px}body.playing #hwwrap{display:block}body.playing:not(.showmix) .strips,body.playing:not(.showmix) #mixhint{display:none}
+#now{display:flex;align-items:baseline;gap:14px;margin:0 2px 8px}#cnow{font-size:44px;font-weight:900;line-height:1;color:var(--teal)}#cnext{font-size:18px;color:var(--dim);font-weight:700}
+#shw{display:block;width:100%;height:200px;border-radius:12px;background:#14091c}#chmsg{font-size:13px;color:var(--dim);margin:6px 2px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -56,10 +59,11 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 <section><h2>Songs</h2><div id="songs"><small>Loading…</small></div></section>
 <section id="mixer" hidden>
 <h2 id="title">Mixer</h2><div id="credit"></div>
+<div id="hwwrap"><div id="now"><span id="cnow">–</span><span id="cnext"></span></div><canvas id="shw" aria-label="Scrolling chords"></canvas><div id="chmsg"></div></div>
 <div class="strips" id="strips"></div>
 <div class="transport" style="margin-top:14px"><button id="play">Play</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="time">0:00</span></div>
-<div class="row"><button id="back">⟲ 10 s</button><button id="restart">From the top</button><button id="reset">Reset faders</button></div>
-<p class="hint">M mutes a part; S plays only the soloed parts. Tip: pull Guitar down for her to solo, Vocals down to sing, Drums down to play drums.</p>
+<div class="row"><button id="back">⟲ 10 s</button><button id="restart">From the top</button><button id="reset">Reset faders</button><button id="mixbtn">Show faders</button></div>
+<p class="hint" id="mixhint">M mutes a part; S plays only the soloed parts. Tip: pull Guitar down for her to solo, Vocals down to sing, Drums down to play drums.</p>
 </section>
 <section>
 <label class="pick">＋ Load a song<input type="file" id="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.aac"></label>
@@ -123,22 +127,46 @@ function apply(){const anySolo=STEMS.some(([k])=>mix[k].s);
 
 async function open(id,name){try{navigator.audioSession.type='playback'}catch(e){}stop();cur=id;offset=0;bufs={};
  if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();for(const [k] of STEMS){gains[k]=ctx.createGain();gains[k].connect(ctx.destination)}}
+ CH=null;loadChords(id);
  fresh();try{Object.assign(mix,JSON.parse(localStorage.getItem('songmix-'+id)||'{}'))}catch(e){}
  $('mixer').hidden=false;$('title').textContent=name;$('mixer').scrollIntoView({behavior:'smooth',block:'start'});{const m=SONGS.find(x=>x.id===id)||{};$('credit').innerHTML=m.credit?esc(m.credit)+(m.page?` · <a href="${esc(m.page)}" target="_blank" rel="noopener">source</a>`:''):''}strips();apply();$('play').textContent='Loading…';$('play').disabled=true;
  await Promise.all(STEMS.map(async([k])=>{const a=await (await fetch('/stem/'+id+'/'+k+'.mp3')).arrayBuffer();bufs[k]=await new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))}));
  dur=Math.max(...STEMS.map(([k])=>bufs[k].duration));$('play').textContent='Play';$('play').disabled=false;if(!ticking){ticking=true;tick()}}
 
 function start(){ctx.resume();srcs=STEMS.map(([k])=>{const s=ctx.createBufferSource();s.buffer=bufs[k];s.connect(gains[k]);return s});
- startAt=ctx.currentTime+.05;for(const s of srcs)s.start(startAt,offset);playing=true;$('play').textContent='Pause';
+ startAt=ctx.currentTime+.05;for(const s of srcs)s.start(startAt,offset);playing=true;$('play').textContent='Pause';document.body.classList.add('playing');$('mixer').scrollIntoView({behavior:'smooth',block:'start'});
  srcs[0].onended=()=>{if(playing&&pos()>=dur-.2){stop();offset=0}}}
-function stop(){for(const s of srcs){try{s.onended=null;s.stop()}catch(e){}}srcs=[];if(playing)offset=pos();playing=false;$('play').textContent='Play'}
+function stop(){for(const s of srcs){try{s.onended=null;s.stop()}catch(e){}}srcs=[];if(playing)offset=pos();playing=false;$('play').textContent='Play';document.body.classList.remove('playing')}
 const pos=()=>playing?Math.min(dur,offset+ctx.currentTime-startAt):offset;
 const seekTo=t=>{const p=playing;stop();offset=Math.max(0,Math.min(dur,t));if(p)start()};
 $('play').onclick=()=>{if(!bufs.vocals)return;playing?stop():start()};
 $('back').onclick=()=>seekTo(pos()-10);$('restart').onclick=()=>seekTo(0);
+$('mixbtn').onclick=()=>{document.body.classList.toggle('showmix');$('mixbtn').textContent=document.body.classList.contains('showmix')?'Hide faders':'Show faders'};
 $('reset').onclick=()=>{fresh();apply()};
 $('seek').oninput=e=>seekTo(e.target.value/1000*dur);
-function tick(){if(dur){$('time').textContent=fmt(pos())+' / '+fmt(dur);if(document.activeElement!==$('seek'))$('seek').value=pos()/dur*1000}requestAnimationFrame(tick)}
+function tick(){if(playing||CH)drawChords();if(dur){$('time').textContent=fmt(pos())+' / '+fmt(dur);if(document.activeElement!==$('seek'))$('seek').value=pos()/dur*1000}requestAnimationFrame(tick)}
+// ---- chord timeline
+const NOTES=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];let CH=null;
+const OPEN={'C':'x32010','D':'xx0232','E':'022100','G':'320003','A':'x02220','F':'133211','Am':'x02210','Em':'022000','Dm':'xx0231','Bm':'x24432'};
+function shape(n){if(OPEN[n])return [...OPEN[n]].map(x=>x==='x'?null:+x);const m=n.endsWith('m'),r=NOTES.indexOf(m?n.slice(0,-1):n);if(r<0)return [null,null,null,null,null,null];
+ const fe=(r-4+12)%12||12,fa=(r-9+12)%12||12;return fe<=fa?(m?[0,2,2,0,0,0]:[0,2,2,1,0,0]).map(x=>x+fe):(m?[null,0,2,2,1,0]:[null,0,2,2,2,0]).map(x=>x===null?null:x+fa)}
+async function loadChords(id){$('chmsg').textContent='Working out the chords…';
+ for(let i=0;i<60&&cur===id;i++){try{const j=await (await fetch('/chords/'+id)).json();if(Array.isArray(j)){CH=j;$('chmsg').textContent='Chords are worked out automatically, so treat them as a guide.';return}if(j.error){$('chmsg').textContent='Couldn’t work out the chords for this song.';return}}catch(e){}await new Promise(r=>setTimeout(r,4000))}}
+const SC=$('shw'),sx=SC.getContext('2d');
+function drawChords(){const dpr=devicePixelRatio||1,W=SC.clientWidth,H=SC.clientHeight;if(!W)return;if(SC.width!==W*dpr){SC.width=W*dpr;SC.height=H*dpr}
+ sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,W,H);const top=40,bot=H-14,gap=(bot-top)/5,px=W*.2,pps=Math.max(60,W/7),p=pos();
+ sx.fillStyle='#2a1838';sx.fillRect(0,top-10,W,bot-top+20);sx.strokeStyle='#5a4370';sx.lineWidth=1.5;for(let k=0;k<6;k++){const y=top+k*gap;sx.beginPath();sx.moveTo(0,y);sx.lineTo(W,y);sx.stroke()}
+ let nowC='–',nextC='';
+ if(CH)for(let i=0;i<CH.length;i++){const [t,c]=CH[i],end=i+1<CH.length?CH[i+1][0]:dur;if(p>=t&&p<end){nowC=c==='N'?'–':c;const nx=CH.slice(i+1).find(x=>x[1]!=='N');nextC=nx?'next: '+nx[1]:''}
+  const x0=px+(t-p)*pps,x1=px+(end-p)*pps;if(x1<0||x0>W||c==='N')continue;const on=p>=t&&p<end;
+  sx.fillStyle=on?'rgba(62,199,184,.12)':'rgba(255,255,255,.03)';sx.fillRect(x0,top-10,x1-x0,bot-top+20);
+  sx.fillStyle=on?'#3ec7b8':'#fbf3ff';sx.beginPath();sx.roundRect(x0+3,top-8,12,bot-top+16,6);sx.fill();
+  sx.font='800 16px system-ui';sx.textAlign='left';sx.textBaseline='middle';sx.fillStyle=on?'#3ec7b8':'#fbf3ff';sx.fillText(c,x0+3,top-24);
+  if(x1-x0>46){const sh=shape(c);sx.font='800 12px system-ui';sx.textAlign='center';for(let k=0;k<6;k++){const f=sh[5-k],y=top+k*gap,x=x0+34;
+   if(f===null){sx.fillStyle='#8f7aa8';sx.fillText('×',x,y);continue}sx.fillStyle='#fbf3ff';sx.beginPath();sx.roundRect(x-10,y-9,20,18,5);sx.fill();sx.fillStyle='#1d1026';sx.fillText(String(f),x,y+1)}}}
+ const g=sx.createLinearGradient(px-14,0,px+4,0);g.addColorStop(0,'rgba(62,199,184,0)');g.addColorStop(1,'rgba(62,199,184,.45)');sx.fillStyle=g;sx.fillRect(px-14,top-12,18,bot-top+24);
+ sx.fillStyle='#9ff5ea';sx.beginPath();sx.roundRect(px-2,top-12,5,bot-top+24,3);sx.fill();
+ $('cnow').textContent=nowC;$('cnext').textContent=nextC}
 // ---- free library
 let LIB={G:[],R:[]};
 const title=s=>s.replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/([A-Z])([A-Z][a-z])/g,'$1 $2').replace(/(\d)([A-Za-z])/g,'$1 $2');
