@@ -49,6 +49,10 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 #now{display:flex;align-items:baseline;gap:14px;margin:0 2px 8px}#cnow{font-size:44px;font-weight:900;line-height:1;color:var(--teal)}#cnext{font-size:18px;color:var(--dim);font-weight:700}
 #shw{display:block;width:100%;height:200px;border-radius:12px;background:#14091c}#chmsg{font-size:13px;color:var(--dim);margin:6px 2px 0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#jamrow,#midiMsg{display:none}body.hasmidi #jamrow,body.hasmidi #midiMsg{display:flex}body.hasmidi #midiMsg{display:block}
+.strip.jam span{color:#3ec7b8}.strip.jam .fill{background:#3ec7b8}
+#gtone{background:#1b1226;color:#fff;border:1px solid #4a3a5e;border-radius:12px;padding:0 12px;min-height:44px;font:inherit}
+#midiBtn.on{background:#3ec7b8;color:#062a26;border-color:#3ec7b8}
 </style>
 </head>
 <body>
@@ -61,6 +65,8 @@ input[type=range]{width:100%;accent-color:var(--hot);height:44px}
 <h2 id="title">Mixer</h2><div id="credit"></div>
 <div id="hwwrap"><div id="now"><span id="cnow">–</span><span id="cnext"></span></div><canvas id="shw" aria-label="Scrolling chords"></canvas><div id="chmsg"></div></div>
 <div class="strips" id="strips"></div>
+<div class="row" id="jamrow" style="margin-top:10px"><button id="midiBtn">Connect Jammy</button><select id="gtone" hidden aria-label="Jammy sound"><option value="electric_guitar_clean">Clean electric</option><option value="overdriven_guitar">Overdrive</option><option value="distortion_guitar">Distortion</option><option value="acoustic_guitar_steel">Acoustic steel</option><option value="acoustic_guitar_nylon">Nylon classical</option></select></div>
+<p class="hint" id="midiMsg">Jammy (or any MIDI guitar): plug it into this computer by USB and tap Connect. Chrome on a computer only.</p>
 <div class="transport" style="margin-top:14px"><button id="play">Play</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="time">0:00</span></div>
 <div class="row"><button id="back">⟲ 10 s</button><button id="restart">From the top</button><button id="reset">Reset faders</button><button id="mixbtn">Show faders</button></div>
 <p class="hint" id="mixhint">M mutes a part; S plays only the soloed parts. Tip: pull Guitar down for her to solo, Vocals down to sing, Drums down to play drums.</p>
@@ -90,6 +96,8 @@ const $=id=>document.getElementById(id);
 const STEMS=[['vocals','Vocals'],['drums','Drums'],['bass','Bass'],['guitar','Guitar'],['piano','Piano'],['other','Other']];
 let ticking=false,ctx,cur=null,bufs={},gains={},srcs=[],playing=false,startAt=0,offset=0,dur=0;
 const mix={};const fresh=()=>{for(const [k] of STEMS)mix[k]={v:80,m:false,s:false}};fresh();
+let J={v:80,m:false,tone:'electric_guitar_clean'};try{Object.assign(J,JSON.parse(localStorage.getItem('songjammy')||'{}'))}catch(e){}
+const MX=k=>k==='jammy'?J:mix[k];
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 
@@ -112,21 +120,44 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const x=new XMLHtt
  x.onerror=()=>{$('up').textContent='Can’t reach Maiden. Are you on home Wi-Fi?'};x.send(f);e.target.value=''};
 
 // ---- mixer
-function strips(){$('strips').innerHTML=STEMS.map(([k,l])=>`<div class="strip" id="st-${k}"><span>${l}</span><div class="fader" data-k="${k}" role="slider" tabindex="0" aria-label="${l} volume"><div class="rail"></div><div class="fill"></div><div class="knob"></div></div><span class="val"></span><button class="m" data-m="${k}">M</button><button class="s" data-s="${k}">S</button></div>`).join('');
+const LANES=()=>midiOn?[...STEMS,['jammy','Jammy']]:STEMS;
+function strips(){const L=LANES();$('strips').style.gridTemplateColumns=`repeat(${L.length},minmax(0,1fr))`;$('strips').innerHTML=L.map(([k,l])=>`<div class="strip${k==='jammy'?' jam':''}" id="st-${k}"><span>${l}</span><div class="fader" data-k="${k}" role="slider" tabindex="0" aria-label="${l} volume"><div class="rail"></div><div class="fill"></div><div class="knob"></div></div><span class="val"></span><button class="m" data-m="${k}">M</button>${k==='jammy'?'<button class="s" style="visibility:hidden">S</button>':`<button class="s" data-s="${k}">S</button>`}</div>`).join('');
  for(const f of document.querySelectorAll('.fader')){const k=f.dataset.k;
-  const at=e=>{const r=f.getBoundingClientRect();mix[k].v=Math.max(0,Math.min(100,Math.round((1-(e.clientY-r.top-12)/(r.height-24))*100)));apply()};
+  const at=e=>{const r=f.getBoundingClientRect();MX(k).v=Math.max(0,Math.min(100,Math.round((1-(e.clientY-r.top-12)/(r.height-24))*100)));apply()};
   f.onpointerdown=e=>{f.setPointerCapture(e.pointerId);at(e);f.onpointermove=at};f.onpointerup=f.onpointercancel=()=>{f.onpointermove=null};
-  f.onkeydown=e=>{const d={ArrowUp:5,ArrowDown:-5}[e.key];if(d){e.preventDefault();mix[k].v=Math.max(0,Math.min(100,mix[k].v+d));apply()}}}}
-$('strips').onclick=e=>{const t=e.target;if(t.dataset.m){mix[t.dataset.m].m=!mix[t.dataset.m].m;apply()}if(t.dataset.s){mix[t.dataset.s].s=!mix[t.dataset.s].s;apply()}};
+  f.onkeydown=e=>{const d={ArrowUp:5,ArrowDown:-5}[e.key];if(d){e.preventDefault();MX(k).v=Math.max(0,Math.min(100,MX(k).v+d));apply()}}}}
+$('strips').onclick=e=>{const t=e.target;if(t.dataset.m){MX(t.dataset.m).m=!MX(t.dataset.m).m;apply()}if(t.dataset.s){mix[t.dataset.s].s=!mix[t.dataset.s].s;apply()}};
 function apply(){const anySolo=STEMS.some(([k])=>mix[k].s);
- for(const [k] of STEMS){const m=mix[k],live=!m.m&&(!anySolo||m.s),f=document.querySelector(`.fader[data-k="${k}"]`),px=m.v/100*(f.clientHeight-24);
+ for(const [k] of LANES()){const m=MX(k),live=!m.m&&(k==='jammy'||!anySolo||m.s),f=document.querySelector(`.fader[data-k="${k}"]`);if(!f)continue;const px=m.v/100*(f.clientHeight-24);
   f.querySelector('.fill').style.height=px+'px';f.querySelector('.knob').style.bottom=12+px+'px';f.nextElementSibling.textContent=m.v;
-  $('st-'+k).classList.toggle('quiet',!live);document.querySelector(`[data-m="${k}"]`).classList.toggle('on',m.m);document.querySelector(`[data-s="${k}"]`).classList.toggle('on',m.s);
+  $('st-'+k).classList.toggle('quiet',!live);document.querySelector(`[data-m="${k}"]`).classList.toggle('on',m.m);if(k!=='jammy')document.querySelector(`[data-s="${k}"]`).classList.toggle('on',m.s);
   if(gains[k])gains[k].gain.setTargetAtTime(live?Math.pow(m.v/100,2)*1.4:0,ctx.currentTime,.03)}
- try{localStorage.setItem('songmix-'+cur,JSON.stringify(mix))}catch(e){}}
+ try{localStorage.setItem('songmix-'+cur,JSON.stringify(mix));localStorage.setItem('songjammy',JSON.stringify(J))}catch(e){}}
 
+function mkctx(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();for(const [k] of [...STEMS,['jammy']]){gains[k]=ctx.createGain();gains[k].connect(ctx.destination)}}
+// ---- Jammy / any MIDI guitar (Chrome on a computer)
+let midiOn=false;const held=new Map(),gbuf={};
+const SF='https://cdn.jsdelivr.net/npm/soundfont-for-samplers@0.0.3/FluidR3_GM/',NN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+function gload(){for(let m=40;m<=88;m++){const k=J.tone+'|'+m;if(k in gbuf)continue;gbuf[k]=null;
+ fetch(SF+J.tone+'-mp3/'+NN[m%12]+(Math.floor(m/12)-1)+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))).then(b=>{gbuf[k]=b}).catch(()=>{gbuf[k]=false})}}
+function gPlay(n,v){const b=gbuf[J.tone+'|'+n],g=ctx.createGain();g.connect(gains.jammy);let src;
+ if(b){src=ctx.createBufferSource();src.buffer=b;g.gain.value=v*1.1;src.connect(g);src.start()}
+ else{src=ctx.createOscillator();src.type='sawtooth';src.frequency.value=440*Math.pow(2,(n-69)/12);const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(3000,ctx.currentTime);lp.frequency.exponentialRampToValueAtTime(600,ctx.currentTime+.4);
+  src.connect(lp);lp.connect(g);g.gain.setValueAtTime(v*.25,ctx.currentTime);g.gain.setTargetAtTime(.0001,ctx.currentTime+.02,.6);src.start()}
+ return {src,g}}
+function gStop(h){if(!h)return;const t=ctx.currentTime;h.g.gain.cancelScheduledValues(t);h.g.gain.setValueAtTime(h.g.gain.value,t);h.g.gain.setTargetAtTime(0,t,.06);try{h.src.stop(t+.5)}catch(e){}}
+function midiMsg(e){const [st,n,vel]=e.data,cmd=st&0xf0;if(!ctx)return;
+ if(cmd===0x90&&vel>0){gStop(held.get(n));held.set(n,gPlay(n,Math.pow(vel/127,.8)))}
+ else if(cmd===0x80||(cmd===0x90&&vel===0)){gStop(held.get(n));held.delete(n)}}
+async function connectMidi(){mkctx();ctx.resume();
+ if(!navigator.requestMIDIAccess){$('midiMsg').textContent='This browser can’t read MIDI. Use Chrome on a computer and plug the Jammy in by USB.';return}
+ try{const acc=await navigator.requestMIDIAccess();const hook=()=>{const ins=[...acc.inputs.values()];ins.forEach(i=>i.onmidimessage=midiMsg);const was=midiOn;midiOn=ins.length>0;
+   $('midiBtn').textContent=midiOn?'Jammy connected':'Connect Jammy';$('midiBtn').classList.toggle('on',midiOn);$('gtone').hidden=!midiOn;
+   $('midiMsg').textContent=midiOn?'Jammy fader added to the mixer. Play along!':'No MIDI device found. Check the USB cable, then tap Connect again.';
+   if(midiOn)gload();if(was!==midiOn&&!$('mixer').hidden){strips();apply()}};
+  acc.onstatechange=hook;hook()}catch(e){$('midiMsg').textContent='MIDI access was blocked. Allow it in Chrome’s site settings and try again.'}}
 async function open(id,name){try{navigator.audioSession.type='playback'}catch(e){}stop();cur=id;offset=0;bufs={};
- if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();for(const [k] of STEMS){gains[k]=ctx.createGain();gains[k].connect(ctx.destination)}}
+ mkctx();
  CH=null;loadChords(id);
  fresh();try{Object.assign(mix,JSON.parse(localStorage.getItem('songmix-'+id)||'{}'))}catch(e){}
  $('mixer').hidden=false;$('title').textContent=name;$('mixer').scrollIntoView({behavior:'smooth',block:'start'});{const m=SONGS.find(x=>x.id===id)||{};$('credit').innerHTML=m.credit?esc(m.credit)+(m.page?` · <a href="${esc(m.page)}" target="_blank" rel="noopener">source</a>`:''):''}strips();apply();$('play').textContent='Loading…';$('play').disabled=true;
@@ -142,6 +173,8 @@ const seekTo=t=>{const p=playing;stop();offset=Math.max(0,Math.min(dur,t));if(p)
 $('play').onclick=()=>{if(!bufs.vocals)return;playing?stop():start()};
 $('back').onclick=()=>seekTo(pos()-10);$('restart').onclick=()=>seekTo(0);
 $('mixbtn').onclick=()=>{document.body.classList.toggle('showmix');$('mixbtn').textContent=document.body.classList.contains('showmix')?'Hide faders':'Show faders'};
+if(navigator.requestMIDIAccess)document.body.classList.add('hasmidi');
+$('midiBtn').onclick=connectMidi;$('gtone').value=J.tone;$('gtone').onchange=e=>{J.tone=e.target.value;held.forEach(gStop);held.clear();gload();apply()};
 $('reset').onclick=()=>{fresh();apply()};
 $('seek').oninput=e=>seekTo(e.target.value/1000*dur);
 function tick(){if(playing||CH)drawChords();if(dur){$('time').textContent=fmt(pos())+' / '+fmt(dur);if(document.activeElement!==$('seek'))$('seek').value=pos()/dur*1000}requestAnimationFrame(tick)}
@@ -202,6 +235,6 @@ list();loadLib();
 }
 </script>
 <section><h2>Update Song mode</h2><p class="hint">Pulls the newest version onto Maiden. The page reloads by itself in about 15 seconds.</p><button id="selfup">Update now</button></section>
-<script>$('selfup').onclick=async()=>{const b=$('selfup');b.disabled=true;b.textContent='Updating…';try{await fetch('/selfupdate',{method:'POST'})}catch(e){}setTimeout(()=>location.reload(),15000)};</script>
+<script>{const b=document.getElementById('selfup');b.onclick=async()=>{b.disabled=true;b.textContent='Updating…';try{await fetch('/selfupdate',{method:'POST'})}catch(e){}setTimeout(()=>location.reload(),15000)}}</script>
 </body>
 </html>
