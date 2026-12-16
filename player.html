@@ -171,13 +171,15 @@ async function loadStems(id){const sp=SPD,nb={};$('play').textContent=sp<1?'Slow
  await Promise.all(STEMS.map(async([k])=>{const a=await (await fetch('/stem/'+id+'/'+k+'.mp3'+(sp<1?'?speed='+sp:''))).arrayBuffer();nb[k]=await new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))}));
  if(id!==cur||sp!==SPD)return false;bufs=nb;dur=Math.max(...STEMS.map(([k])=>bufs[k].duration))*sp;$('play').textContent='Play';$('play').disabled=false;return true}
 
-function start(){ctx.resume();srcs=STEMS.map(([k])=>{const s=ctx.createBufferSource();s.buffer=bufs[k];s.connect(gains[k]);return s});
- startAt=ctx.currentTime+.05;for(const s of srcs)s.start(startAt,Math.min(offset/SPD,s.buffer.duration-.01));playing=true;$('play').textContent='Pause';document.body.classList.add('playing');$('mixer').scrollIntoView({behavior:'smooth',block:'start'});
+function start(noScroll){ctx.resume();srcs=STEMS.map(([k])=>{const s=ctx.createBufferSource();s.buffer=bufs[k];s.connect(gains[k]);return s});
+ startAt=ctx.currentTime+.05;for(const s of srcs)s.start(startAt,Math.min(offset/SPD,s.buffer.duration-.01));playing=true;$('play').textContent='Pause';document.body.classList.add('playing');if(!noScroll)$('mixer').scrollIntoView({behavior:'smooth',block:'start'});
  srcs[0].onended=()=>{if(playing&&pos()>=dur-.2){stop();offset=0}}}
 function stop(){for(const s of srcs){try{s.onended=null;s.stop()}catch(e){}}srcs=[];if(playing)offset=pos();playing=false;$('play').textContent='Play';document.body.classList.remove('playing')}
 const pos=()=>playing?Math.min(dur,offset+(ctx.currentTime-startAt)*SPD):offset;
 const seekTo=t=>{const p=playing;stop();offset=Math.max(0,Math.min(dur,t));if(p)start()};
 $('play').onclick=()=>{if(!bufs.vocals)return;playing?stop():start()};
+document.addEventListener('keydown',e=>{if(e.code!=='Space'&&e.key!==' ')return;const t=e.target;if(t.matches&&t.matches('input[type=text],input[type=search],input:not([type]),textarea,select'))return;
+ e.preventDefault();if(e.repeat||!bufs.vocals||$('play').disabled)return;if(t.blur&&t!==document.body)t.blur();playing?stop():start(true)});
 $('back').onclick=()=>seekTo(pos()-10);$('restart').onclick=()=>seekTo(0);
 $('mixbtn').onclick=()=>{document.body.classList.toggle('showmix');$('mixbtn').textContent=document.body.classList.contains('showmix')?'Hide faders':'Show faders'};
 if(navigator.requestMIDIAccess)document.body.classList.add('hasmidi');
