@@ -13,6 +13,7 @@
 <style>
 :root{color-scheme:dark;--bg:#1d1026;--card:#2a1838;--line:#43295a;--ink:#fbf3ff;--dim:#b9a6c9;--hot:#ff5d5d;--teal:#3ec7b8;--gold:#ffc65c}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) 12px calc(28px + env(safe-area-inset-bottom))}
 main{max-width:760px;margin:0 auto}
 button,select,input{font:inherit;color:inherit}
@@ -92,6 +93,15 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fbf3ff;color:#1d1026;padding:10px 16px;border-radius:999px;font-weight:800;box-shadow:0 10px 30px #0008;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
 .lvlmsg{font-size:15px;color:var(--ink);text-align:center;margin:10px 0 0}
+.tip{background:#1b1226;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:15px;margin:10px 0}
+.tip b{color:var(--gold)}
+.cell.lbl .dot{background:#fbf3ff26;color:var(--ink)}
+.cell.now .dot{background:var(--gold);color:#3a2600;transform:scale(1.2);box-shadow:0 0 0 4px #ffc65c55}
+.cell.hintc .dot{background:var(--gold);color:#3a2600;animation:pulse .9s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 6px #ffc65c66}}
+.names button.hintb{background:var(--gold);color:#3a2600;border-color:var(--gold)}
+.lvl .btns{display:flex;gap:6px}.lvl .btns button{padding:0 10px}
+.lvl .btns .pri{background:var(--teal);color:#062a26;border-color:var(--teal)}
 </style>
 </head>
 <body>
@@ -118,6 +128,18 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
  <div class="names" id="names" hidden></div>
  <div class="statline"><div><b id="sAcc">–</b><span>accuracy</span></div><div><b id="sSpd">–</b><span>avg time</span></div><div><b id="sStreak">0</b><span>in a row</span></div></div>
  <div id="lvlmsg" class="lvlmsg"></div>
+</section>
+
+<!-- LESSON -->
+<section id="learn" hidden>
+ <div class="row" style="justify-content:space-between"><b id="lTitle">Lesson</b><button id="lquit" style="min-height:36px">Done</button></div>
+ <p class="tip" id="lTip"></p>
+ <div class="prompt"><div class="small" id="lSmall">&nbsp;</div><div class="big" id="lBig">&nbsp;</div><div class="small" id="lHelp">Tap Next to walk through each note, or tap any note on the neck to hear it.</div></div>
+ <div class="fbwrap"><div class="fbbox"><div class="fb" id="lfb"></div></div><div class="inl" id="linl"></div></div>
+ <div class="bar"><i id="lprog"></i></div>
+ <div class="row" style="justify-content:center"><button id="lprev">◀ Back</button><button id="lauto">▶ Play all</button><button id="lnext" style="background:var(--teal);color:#062a26;border-color:var(--teal)">Next ▶</button></div>
+ <div class="row" style="justify-content:center;margin-top:8px"><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="lall" checked style="width:20px;height:20px"> Show all the names</label></div>
+ <div class="row" id="lend" style="justify-content:center;margin-top:12px" hidden><button id="lpractice">Practice with hints</button><button id="ltest" style="background:var(--hot);border-color:var(--hot);color:#2a0b0b">Take the test</button></div>
 </section>
 
 <!-- PRACTICE -->
@@ -178,7 +200,7 @@ const nm=p=>isNat(p)?NAMES[p]:NAMES[p]+'/'+FLATS[p];
 const INTS=[[3,'minor 3rd'],[4,'major 3rd'],[5,'perfect 4th'],[7,'perfect 5th'],[12,'octave'],[2,'major 2nd'],[9,'major 6th'],[10,'minor 7th'],[11,'major 7th'],[8,'minor 6th'],[1,'minor 2nd'],[6,'tritone']];
 
 // ---------- saved progress ----------
-const D={cells:{},level:0,best:{},days:[],input:'tap'};
+const D={cells:{},level:0,best:{},days:[],input:'tap',learned:{}};
 try{Object.assign(D,JSON.parse(localStorage.getItem('stellafret')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('stellafret',JSON.stringify(D))}catch(e){}};
 const ck=(s,f)=>s+':'+f;
@@ -205,6 +227,7 @@ const LEVELS=[
  {t:'Whole neck',d:'Every natural note, frets 0–12',cells:()=>span([0,1,2,3,4,5]),mix:['find','name']},
  {t:'Sharps and flats',d:'Every note, frets 0–12',cells:()=>span([0,1,2,3,4,5],12,true).filter(([s,f])=>!isNat(pc(midiAt(s,f)))),mix:['find','name'],acc:true},
  {t:'Everything',d:'All 78 spots, mixed',cells:()=>span([0,1,2,3,4,5],12,true),mix:['find','name'],acc:true}];
+const TIPS=['From the thickest string to the thinnest: <b>E A D G B E</b>. A trick to remember it: <i>Eddie Ate Dynamite, Good Bye Eddie</i>. On screen the thick low E is at the bottom, like guitar tab.', 'The music alphabet only goes <b>A to G</b>, then starts over. Notes are usually <b>2 frets apart</b>, except <b>E→F</b> and <b>B→C</b>, which are only <b>1 fret apart</b>. Fret 12 (the double dot) is the open note again.', 'Same rules as the low E: 2 frets between notes, but only 1 fret for <b>B→C</b> and <b>E→F</b>. Handy check: the 5th fret of the low E string is an A, the same note as the open A string.', 'Use the dots as landmarks. Low E string: <b>G on 3, A on 5, B on 7</b>. A string: <b>C on 3, D on 5, E on 7</b>. Learn those six and fill in the rest.', "D string: D E F G A B C D. The octave shape helps: from a note on the low E string, go <b>2 strings over and 2 frets up</b> and it's the same note name (G on fret 3 of low E → G on fret 5 of D).", 'G string: G A B C D E F G. Same octave shape works from the A string: <b>2 strings over, 2 frets up</b> (C on fret 3 of A → C on fret 5 of G).', 'Landmarks at the dots. D string: <b>G on 5, A on 7, B on 9</b>. G string: <b>C on 5, D on 7, E on 9</b>.', 'B string: B C D E F G A B. Notice <b>B→C is just 1 fret</b> right at the start, and <b>E→F</b> is 1 fret at frets 5–6.', 'Good news: the high E string has <b>the same notes on the same frets as the low E string</b>, just higher. If she knows the low E, she already knows this one.', 'Landmarks. B string: <b>D on 3, E on 5, F♯/G♭ on 7</b>… and G on 8. High E: <b>G on 3, A on 5, B on 7</b>, same as the low E.', "Put it all together with the dots and the octave shape: 2 strings over, 2 frets up. When the shape crosses from the G string to the B string, it's <b>3 frets up</b> instead.", "A <b>sharp ♯</b> is 1 fret higher than the plain note. A <b>flat ♭</b> is 1 fret lower. So the fret between F and G is <b>F♯</b>, also called <b>G♭</b>: two names, same spot. There's no sharp between E–F or B–C.", 'Every one of the 12 notes, all over the neck. Go slow and use the landmarks.'];
 const PASS_ACC=.9,PASS_MS=3000,PER=20;
 
 // ---------- sound ----------
@@ -240,7 +263,7 @@ function startSession(o){ // o:{title,pool,modes,acc,count,level,input}
  for(const t of ['path','practice','stats','tuner'])$('t-'+t).hidden=true;$('play').hidden=false;$('pTitle').textContent=o.title;$('lvlmsg').textContent='';
  preloadAll();if(S.input==='mic')micStart();if(S.input==='midi')midiStart();
  $('play').scrollIntoView({behavior:'smooth',block:'start'});next()}
-function next(){clearMarks(fb);$('names').hidden=true;S.busy=false;
+function next(){clearMarks(fb);$('names').hidden=true;S.busy=false;clearTimeout(S.ht);
  if(S.i>=S.count)return finish();
  const mode=S.modes[S.i%S.modes.length];let [s,f]=pickWeighted(S.pool,S.last);S.last=[s,f];
  const m=midiAt(s,f),p=pc(m);S.q={mode,s,f,m,p,t0:performance.now()};
@@ -249,7 +272,9 @@ function next(){clearMarks(fb);$('names').hidden=true;S.busy=false;
  else if(mode==='find'){$('pSmall').textContent=S.input==='tap'?'Find':'Play';$('pBig').textContent=nm(p);$('pHelp').textContent='on the '+SNAME[s]+' string'+(S.input!=='tap'?(S.input==='mic'?' · listening…':' · on the Jammy'):'')}
  else if(mode==='int'){const [iv,iname]=S.ints[Math.floor(Math.random()*S.ints.length)];S.q.iv=iv;S.q.target=pc(m+iv);
   $('pSmall').textContent='From '+nm(p)+', find the';$('pBig').textContent=iname;$('pHelp').textContent='above it, close by on the neck';mark(fb,s,f,'root',NAMES[p].replace('♯','♯'))}
- if(mode!=='name')pluckSoon(mode==='int'?m:null)}
+ if(mode!=='name')pluckSoon(mode==='int'?m:null);
+ if(S.hints){$('pHelp').textContent+=' · hint in a moment';S.ht=setTimeout(()=>{if(!S||S.busy||S.q.s!==s||S.q.f!==f)return;S.q.hinted=true;
+  if(mode==='name'){const g=$('names').querySelector(`[data-p="${p}"]`);g&&g.classList.add('hintb')}else if(mode==='find'){const c=cellEl(fb,s,f);c.classList.add('hintc');c.querySelector('.dot').textContent=NAMES[p]}},3000)}}
 function pluckSoon(m){if(m!=null)setTimeout(()=>pluck(m,.5),150)}
 function showNames(acc){const el=$('names');el.hidden=false;el.className='names'+(acc?' sharps':'');
  const list=acc?NAMES.map((_,i)=>i):NAT;el.innerHTML=list.map(i=>`<button data-p="${i}">${isNat(i)?NAMES[i]:NAMES[i]+'<br><small style="font-size:11px">'+FLATS[i]+'</small>'}</button>`).join('');
@@ -261,7 +286,7 @@ function heardNote(m){ // from mic or Jammy
  if(!S||!S.q||S.busy||S.q.mode!=='find')return;const q=S.q;
  if(m===q.m||(pc(m)===q.p&&Math.abs(m-q.m)===12))answer(true,null);
  else if(performance.now()-q.t0>700){S.wrongHeard=(S.wrongHeard||0)+1;if(S.wrongHeard>=2){S.wrongHeard=0;answer(false,null,null,m)}}}
-function answer(ok,at,btn,heard){const q=S.q,ms=performance.now()-q.t0;S.busy=true;rec(q.s,q.f,ok,ms);S.i++;
+function answer(ok,at,btn,heard){const q=S.q,ms=performance.now()-q.t0;S.busy=true;clearTimeout(S.ht);if(!S.hints)rec(q.s,q.f,ok,ms);S.i++;
  if(ok){S.right++;S.streak++;S.times.push(ms)}else S.streak=0;
  if(q.mode==='name'){btn&&btn.classList.add(ok?'good':'bad');if(!ok){const g=$('names').querySelector(`[data-p="${q.p}"]`);g&&g.classList.add('good')}
   const c=cellEl(fb,q.s,q.f);c.classList.remove('mark');c.classList.add(ok?'good':'bad');c.querySelector('.dot').textContent=NAMES[q.p]}
@@ -280,24 +305,55 @@ function finish(){const acc=S.right/S.count,sp=med(S.times);$('prog').style.widt
   if(pass&&L===D.level&&D.level<LEVELS.length-1){D.level++;msg='Level unlocked: '+LEVELS[D.level].t+'!';toast('🎸 '+LEVELS[D.level].t+' unlocked')}
   else if(pass)msg='Passed! Nice and quick.';
   else msg='To pass: 90% right and about 3 seconds or faster. '+(acc<PASS_ACC?'Accuracy first, speed comes next.':'Right notes, now a little quicker.');save()}
- $('lvlmsg').innerHTML=msg+'<div class="row" style="justify-content:center;margin-top:10px"><button id="again">Go again</button><button id="back2">Back</button></div>';
+ if(S.hints)msg='Practice done. Ready for the real test? No hints this time.';
+ $('lvlmsg').innerHTML=msg+'<div class="row" style="justify-content:center;margin-top:10px">'+(S.hints?'<button id="totest" style="background:var(--hot);border-color:var(--hot);color:#2a0b0b">Take the test</button>':'')+(S.level!=null?'<button id="relearn">Review lesson</button>':'')+'<button id="again">Go again</button><button id="back2">Back</button></div>';
+ const lo=S.hints?S.lessonOf:S.level;if($('totest'))$('totest').onclick=()=>{quit();testLevel(lo)};if($('relearn'))$('relearn').onclick=()=>{quit();openLesson(lo)};
  $('again').onclick=()=>startSession({...S});$('back2').onclick=quit;micStop();S.q=null}
 function quit(){micStop();S=null;$('play').hidden=true;tab(curTab)}
 $('quit').onclick=quit;
 
+// ---------- lessons ----------
+const lfb=$('lfb');let LS=null;
+board(lfb,$('linl'),(s,f)=>{if(!LS)return;const k=LS.cells.findIndex(([a,b])=>a===s&&b===f);if(k>=0){LS.k=k;lshow()}else{pluck(midiAt(s,f),.6);$('lSmall').textContent=SNAME[s]+' string, '+(f?'fret '+f:'open');$('lBig').textContent=nm(pc(midiAt(s,f)))}});
+function openLesson(i){const L=LEVELS[i];preloadAll();LS={i,cells:L.cells().sort((a,b)=>b[0]-a[0]||a[1]-b[1]),k:-1,auto:0};
+ for(const t of ['path','practice','stats','tuner'])$('t-'+t).hidden=true;$('learn').hidden=false;$('lend').hidden=!D.learned[i];
+ $('lTitle').textContent='Lesson '+(i+1)+' · '+L.t;$('lTip').innerHTML=TIPS[i];$('lSmall').innerHTML='&nbsp;';$('lBig').innerHTML='&nbsp;';
+ $('lHelp').textContent='Tap Next to walk through each note, or tap any note on the neck to hear it.';lshow();$('learn').scrollIntoView({behavior:'smooth',block:'start'})}
+function lshow(){clearMarks(lfb);const all=$('lall').checked;
+ LS.cells.forEach(([s,f],j)=>{if(all||j<LS.k)mark(lfb,s,f,'lbl',NAMES[pc(midiAt(s,f))])});
+ $('lprog').style.width=((LS.k+1)/LS.cells.length*100)+'%';
+ if(LS.k>=0){const [s,f]=LS.cells[LS.k],p=pc(midiAt(s,f));const c=cellEl(lfb,s,f);c.classList.remove('lbl');mark(lfb,s,f,'now',NAMES[p]);
+  $('lSmall').textContent=SNAME[s]+' string, '+(f?'fret '+f:'open');$('lBig').textContent=nm(p);
+  const prev=LS.k>0&&LS.cells[LS.k-1][0]===s?LS.cells[LS.k-1][1]:null;
+  $('lHelp').textContent=prev==null?(f===0?'The open string':''):(f-prev===1?'Only 1 fret up from '+NAMES[pc(midiAt(s,prev))]:f-prev===2?'2 frets up from '+NAMES[pc(midiAt(s,prev))]:'');
+  pluck(midiAt(s,f),.65);c.scrollIntoView&&c.scrollIntoView({block:'nearest',inline:'nearest'})}
+ if(LS.k>=LS.cells.length-1){D.learned[LS.i]=true;save();$('lend').hidden=false}
+ $('lprev').disabled=LS.k<=0;$('lnext').textContent=LS.k>=LS.cells.length-1?'Start over':'Next ▶'}
+function lstopAuto(){clearInterval(LS&&LS.auto);if(LS)LS.auto=0;$('lauto').textContent='▶ Play all'}
+$('lnext').onclick=()=>{lstopAuto();LS.k=LS.k>=LS.cells.length-1?0:LS.k+1;lshow()};
+$('lprev').onclick=()=>{lstopAuto();if(LS.k>0){LS.k--;lshow()}};
+$('lauto').onclick=()=>{if(LS.auto)return lstopAuto();if(LS.k>=LS.cells.length-1)LS.k=-1;$('lauto').textContent='■ Stop';
+ LS.auto=setInterval(()=>{if(LS.k>=LS.cells.length-1)return lstopAuto();LS.k++;lshow()},1300);LS.k++;lshow()};
+$('lall').onchange=()=>lshow();
+function closeLesson(){lstopAuto();LS=null;$('learn').hidden=true;tab(curTab)}
+$('lquit').onclick=closeLesson;
+$('lpractice').onclick=()=>{const i=LS.i;lstopAuto();$('learn').hidden=true;LS=null;practiceLevel(i)};
+$('ltest').onclick=()=>{const i=LS.i;lstopAuto();$('learn').hidden=true;LS=null;testLevel(i)};
+function practiceLevel(i){const L=LEVELS[i];startSession({title:'Practice · '+L.t,pool:L.cells(),modes:L.mix,acc:!!L.acc,count:15,level:null,hints:true,lessonOf:i,input:'tap'})}
+function testLevel(i){const L=LEVELS[i];startSession({title:'Test '+(i+1)+' · '+L.t,pool:L.cells(),modes:L.mix,acc:!!L.acc,count:PER,level:i,input:D.input==='tap'?'tap':D.input})}
+
 // ---------- path screen ----------
 function drawPath(){$('levels').innerHTML=LEVELS.map((L,i)=>{const b=D.best[i],st=i<D.level?'done':i===D.level?'cur':'locked';
-  return `<div class="lvl ${st}"><div class="n">${i<D.level?'✓':i+1}</div><div><b>${L.t}</b><small>${L.d}${b?` · best ${Math.round(b.acc*100)}%, ${(b.ms/1000).toFixed(1)}s`:''}</small></div>${i<=D.level?`<button data-l="${i}">${i===D.level?'Play':'Again'}</button>`:'<span style="color:var(--dim)">🔒</span>'}</div>`}).join('');
+  return `<div class="lvl ${st}"><div class="n">${i<D.level?'✓':i+1}</div><div><b>${L.t}</b><small>${L.d}${b?` · best ${Math.round(b.acc*100)}%, ${(b.ms/1000).toFixed(1)}s`:''}</small></div>${i<=D.level?`<div class="btns"><button data-learn="${i}" class="${D.learned[i]?'':'pri'}">Learn</button>${D.learned[i]||i<D.level?`<button data-l="${i}" class="${i===D.level?'pri':''}">Test</button>`:''}</div>`:'<span style="color:var(--dim)">🔒</span>'}</div>`}).join('');
  coach()}
-$('levels').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const i=+b.dataset.l,L=LEVELS[i];
- startSession({title:'Level '+(i+1)+' · '+L.t,pool:L.cells(),modes:L.mix,acc:!!L.acc,count:PER,level:i,input:D.input==='tap'?'tap':D.input})};
+$('levels').onclick=e=>{const a=e.target.closest('[data-learn]');if(a)return openLesson(+a.dataset.learn);const b=e.target.closest('[data-l]');if(!b)return;testLevel(+b.dataset.l)};
 function weakList(){const out=[];for(let s=0;s<6;s++)for(let f=0;f<=12;f++){const sc=score(s,f);if(sc!==null&&sc<.75)out.push([s,f,sc])}return out.sort((a,b)=>a[2]-b[2])}
-function coach(){const w=weakList(),L=LEVELS[D.level],n=Object.keys(D.cells).length;
- if(!n){$('coachT').textContent='Welcome!';$('coachP').textContent='Start with the open strings. Each level unlocks when she gets 90% right at about 3 seconds a note.';return}
+function coach(){const w=weakList(),L=LEVELS[D.level],n=Object.keys(D.cells).length;$('daily').textContent=!D.learned[D.level]&&!n?'Start lesson 1':"Start today's session";
+ if(!n){$('coachT').textContent='Welcome!';$('coachP').textContent='Each level starts with a lesson that shows where every note is. Then practice with hints, then take the test: 90% right at about 3 seconds a note unlocks the next level.';return}
  if(w.length){const byS={};for(const [s]of w)byS[s]=(byS[s]||0)+1;const s=+Object.keys(byS).sort((a,b)=>byS[b]-byS[a])[0],fs=w.filter(x=>x[0]==s).map(x=>x[1]);
   $('coachT').textContent='Today: '+SNAME[s]+' string';$('coachP').textContent=w.length+' spot'+(w.length>1?'s':'')+' need work, most on the '+SNAME[s]+' string around fret'+(fs.length>1?'s '+Math.min(...fs)+'–'+Math.max(...fs):' '+fs[0])+'. Today\'s session mixes those in with "'+L.t+'".'}
  else{$('coachT').textContent='Looking strong';$('coachP').textContent='No weak spots right now. Today\'s session keeps pushing "'+L.t+'".'}}
-$('daily').onclick=()=>{const L=LEVELS[D.level],w=weakList().slice(0,10).map(([s,f])=>[s,f]);const pool=[...L.cells(),...w,...w];
+$('daily').onclick=()=>{if(!D.learned[D.level]&&!Object.keys(D.cells).length)return openLesson(D.level);const L=LEVELS[D.level],w=weakList().slice(0,10).map(([s,f])=>[s,f]);const pool=[...L.cells(),...w,...w];
  startSession({title:"Today's session",pool,modes:['find','name'],acc:!!L.acc||w.some(([s,f])=>!isNat(pc(midiAt(s,f)))),count:30,level:null,input:D.input==='tap'?'tap':D.input})};
 
 // ---------- practice screen ----------
@@ -328,13 +384,13 @@ function drawHeat(){clearMarks(hfb);for(const c of hfb.querySelectorAll('.cell')
  const all=Object.values(D.cells),n=all.reduce((a,c)=>a+c.n,0),ok=all.reduce((a,c)=>a+c.ok,0),ms=all.reduce((a,c)=>a+c.ms,0);
  $('tAcc').textContent=n?Math.round(ok/n*100)+'%':'–';$('tSpd').textContent=n?(ms/n/1000).toFixed(1)+'s':'–';$('tDays').textContent=streakDays();$('tNotes').textContent=n}
 $('heatMode').onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;heatMode=b.dataset.h;for(const x of $('heatMode').children)x.classList.toggle('on',x===b);drawHeat()};
-$('reset').onclick=()=>{if(!confirm('Erase all fretboard progress on this device?'))return;D.cells={};D.level=0;D.best={};D.days=[];save();drawHeat();toast('Progress reset')};
+$('reset').onclick=()=>{if(!confirm('Erase all fretboard progress on this device?'))return;D.cells={};D.level=0;D.best={};D.days=[];D.learned={};save();drawHeat();toast('Progress reset')};
 
 // ---------- tabs ----------
 let curTab='path';
 function tab(t){curTab=t;if(S)return;for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b.dataset.tab===t);
  for(const x of ['path','practice','stats','tuner'])$('t-'+x).hidden=x!==t;if(t==='path')drawPath();if(t==='stats')drawHeat();if(t!=='tuner'&&tunerOn)tunerStop()}
-document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(S)quit();tab(b.dataset.tab)};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(S)quit();if(LS)closeLesson();tab(b.dataset.tab)};
 
 // ---------- pitch detection (mic) ----------
 let mic=null,an=null,micBuf=null,micRaf=0,micCb=null,stab={m:-1,n:0};
