@@ -429,6 +429,7 @@ function tunerStop(){tunerOn=false;micStop();$('tGo').textContent='Start tuner'}
 $('tGo').onclick=()=>tunerOn?tunerStop():tunerStart();
 
 drawPath();
+if(location.hash==='#tuner'){tab('tuner');}
 window.__fret={D,LEVELS,heardNote:m=>heardNote(m),get S(){return S}};
 }
 </script>
