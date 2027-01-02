@@ -142,6 +142,17 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 .chips.big span{font-size:17px;padding:6px 12px}.chips span.on{background:var(--gold);color:#3a2600}
 .qgrid{display:grid;gap:8px;margin-top:8px}.qa{min-height:54px;font-size:17px;text-align:left;padding:0 16px}
 .qa.good{background:var(--teal);color:#062a26;border-color:var(--teal)}.qa.bad{background:var(--hot);color:#2a0b0b;border-color:var(--hot)}
+.qgrid.ear{grid-template-columns:repeat(2,1fr)}.qgrid.ear .qa{text-align:center;padding:0 8px;font-size:16px}
+.wsgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.wsgrid button{padding:0 4px;font-size:15px;min-height:46px}.wsgrid button.on{background:var(--gold);color:#3a2600;border-color:var(--gold)}
+.chips button{min-height:34px;padding:0 12px;border-radius:999px;font-size:14px}
+.chips button.on{background:var(--teal);color:#062a26;border-color:var(--teal)}
+.notelane{display:flex;gap:6px;overflow:hidden;justify-content:center;margin:0 0 10px;min-height:44px}
+.notelane span{flex:0 0 auto;min-width:40px;padding:6px 8px;border-radius:12px;background:var(--line);text-align:center;font-weight:900;font-size:16px;line-height:1.1}
+.notelane span small{display:block;font-size:10px;font-weight:700;color:var(--dim)}
+.notelane span.cur{background:var(--gold);color:#3a2600;transform:scale(1.15)}.notelane span.cur small{color:#3a2600}
+.notelane span.past{opacity:.35}
+.cell.next .dot{background:#ffc65c44;color:var(--gold);border:2px dashed var(--gold)}
+.cell.mute .dot{background:transparent;color:var(--hot);font-size:16px}
 </style>
 </head>
 <body>
@@ -150,7 +161,7 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 <h1>Fretboard</h1>
 <p class="sub">Learn every note on the neck, a few minutes a day.</p>
 <nav class="tabs" role="tablist">
- <button data-tab="path" class="on">Path</button><button data-tab="practice">Practice</button><button data-tab="games">Games</button><button data-tab="stats">Stats</button><button data-tab="tuner">Tuner</button>
+ <button data-tab="path" class="on">Path</button><button data-tab="practice">Practice</button><button data-tab="games">Play</button><button data-tab="stats">Stats</button><button data-tab="tuner">Tuner</button>
 </nav>
 
 <!-- PATH -->
@@ -224,10 +235,58 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
    <button class="gcard" data-game="rush" style="--g1:#ff4fd8;--g2:#5b3cff"><b>Fret Rush</b><small>Notes race down a neon highway. Find each one before it hits the line.</small><span class="gbest" id="best-rush"></span></button>
    <button class="gcard" data-game="tone" style="--g1:#3ec7b8;--g2:#2a6fb0"><b>Tone Targets</b><small>Spots light up. Tap only the notes in the key, skip the rest. All 24 keys.</small><span class="gbest" id="best-tone"></span></button>
    <button class="gcard" data-game="snake" style="--g1:#ffc65c;--g2:#e0503c"><b>Scale Snake</b><small>Grow the snake up and down a scale box: major, minor, pentatonic, blues, modes.</small><span class="gbest" id="best-snake"></span></button>
+   <button class="gcard" data-game="ear" style="--g1:#7a5cff;--g2:#2a2a8f"><b>Ear Detective</b><small>Hear it, name it: intervals, major or minor, then 7th chords. Six levels.</small><span class="gbest" id="best-ear"></span></button>
+   <button class="gcard" data-game="jump" style="--g1:#4fc3ff;--g2:#1f5f9f"><b>Interval Jump</b><small>From the gold root, jump to the interval before the clock runs out.</small><span class="gbest" id="best-jump"></span></button>
+   <button class="gcard" data-game="build" style="--g1:#5cf08a;--g2:#1f8f6f"><b>Chord Builder</b><small>Tap the notes that make the chord: triads first, then 7ths.</small><span class="gbest" id="best-build"></span></button>
+   <button class="gcard" data-game="echo" style="--g1:#ff9f3c;--g2:#c2417a"><b>Echo</b><small>Listen to a little tune, then play it back on the neck. It gets longer.</small><span class="gbest" id="best-echo"></span></button>
   </div>
   <p class="hint">Every game has a practice round first: no lives, no clock.</p>
  </section>
+ <section><h2>Chord workshop</h2>
+  <div class="gcards"><button class="gcard" id="openWs" style="--g1:#ffc65c;--g2:#8a5cff"><b>Chord Workshop</b><small>50 chord shapes you can hear, a chord finder, and progressions to strum along with.</small></button></div>
+ </section>
+ <section><h2>Play-along songs</h2><p class="hint" style="margin:0 0 8px">Old public-domain tunes. The next note lights up on the neck.</p><div id="songList"></div></section>
 </div>
+
+<section id="ws" hidden>
+ <div class="row" style="justify-content:space-between"><b>Chord Workshop</b><button id="wsquit" style="min-height:36px">Done</button></div>
+ <div class="seg" id="wsTabs" style="margin:10px 0"><button data-w="lib" class="on">Chords</button><button data-w="find">Chord finder</button><button data-w="prog">Progressions</button></div>
+ <div id="wsLib">
+  <div class="chips" id="wsTypes"></div>
+  <div class="prompt" style="margin:4px 0"><div class="big" id="wsName" style="font-size:40px">C</div><div class="small" id="wsNotes"></div></div>
+  <div class="fbwrap"><div class="fbbox"><div class="fb" id="wsfb"></div></div><div class="inl" id="wsinl"></div></div>
+  <div class="row" style="justify-content:center;margin:8px 0"><button id="wsStrum" style="background:var(--gold);color:#3a2600;border-color:var(--gold)">↓ Strum</button><button id="wsPick">Pick each string</button></div>
+  <div class="wsgrid" id="wsChords"></div>
+ </div>
+ <div id="wsFind" hidden>
+  <p class="hint" style="margin:0 0 8px">Tap one fret per string (tap again to clear). Tap the open-string column to mute or open a string.</p>
+  <div class="prompt" style="margin:4px 0"><div class="big" id="cfName" style="font-size:38px">–</div><div class="small" id="cfAlt"></div></div>
+  <div class="fbwrap"><div class="fbbox"><div class="fb" id="cffb"></div></div><div class="inl" id="cfinl"></div></div>
+  <div class="row" style="justify-content:center;margin-top:8px"><button id="cfStrum" style="background:var(--gold);color:#3a2600;border-color:var(--gold)">↓ Strum it</button><button id="cfClear">Clear</button></div>
+ </div>
+ <div id="wsProg" hidden>
+  <div class="chips big" id="pgPresets" style="justify-content:flex-start"></div>
+  <div class="prompt" style="margin:8px 0 4px"><div class="small" id="pgNext">&nbsp;</div><div class="big" id="pgNow" style="font-size:48px">–</div><div class="small" id="pgBeat">&nbsp;</div></div>
+  <div class="chips big" id="pgSeq"></div>
+  <div class="fbwrap"><div class="fbbox"><div class="fb" id="pgfb"></div></div><div class="inl" id="pginl"></div></div>
+  <div class="row" style="margin-top:10px;justify-content:center"><label class="row" style="gap:6px;font-size:14px;font-weight:700">Tempo <input type="range" id="pgBpm" min="50" max="140" value="80" style="width:130px"> <span id="pgBpmV">80</span></label>
+   <select id="pgPat" aria-label="Strum pattern"><option value="D-D-D-D-">Down on the beat</option><option value="D-DU-UDU" selected>Campfire strum</option><option value="DUDUDUDU">Eighth notes</option><option value="D-------">One strum per bar</option></select></div>
+  <div class="row" style="justify-content:center;margin-top:8px"><button id="pgPlay" style="background:var(--hot);border-color:var(--hot);color:#2a0b0b;min-width:140px">▶ Play</button><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="pgMute" style="width:20px;height:20px"> Click only (I'll strum)</label></div>
+ </div>
+</section>
+
+<section id="song" hidden>
+ <div class="row" style="justify-content:space-between"><b id="sgTitle">Song</b><button id="sgquit" style="min-height:36px">Done</button></div>
+ <div class="bar"><i id="sgprog"></i></div>
+ <div class="seg" id="sgMode" style="margin:6px 0"><button data-m="wait" class="on">Wait for me</button><button data-m="flow">Play along</button><button data-m="hear">Just listen</button></div>
+ <div class="prompt" style="margin:6px 0"><div class="small" id="sgWhere">&nbsp;</div><div class="big" id="sgNote" style="font-size:52px">–</div><div class="small" id="sgHint">&nbsp;</div></div>
+ <div class="notelane" id="sgLane"></div>
+ <div class="fbwrap"><div class="fbbox"><div class="fb" id="sgfb"></div></div><div class="inl" id="sginl"></div></div>
+ <div class="row" style="justify-content:center;margin-top:10px;gap:10px"><button id="sgGo" style="background:var(--hot);border-color:var(--hot);color:#2a0b0b;min-width:120px">▶ Start</button><button id="sgRestart">⟲ From the top</button>
+  <label class="row" style="gap:6px;font-size:14px;font-weight:700">Speed <input type="range" id="sgSpd" min="40" max="120" value="70" style="width:100px"> <span id="sgSpdV">70%</span></label></div>
+ <div class="row" style="justify-content:center;margin-top:8px"><div class="seg" id="sgInp"><button data-i="tap">Tap</button><button data-i="mic">Play (mic)</button><button data-i="midi">Jammy</button></div></div>
+ <div id="sgEnd" class="lvlmsg" hidden></div>
+</section>
 
 <section id="arc" hidden>
  <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b id="aTitle">Game</b><div class="row" style="gap:10px;flex-wrap:nowrap"><span id="aHearts" class="hearts"></span><button id="aquit" style="min-height:36px">Done</button></div></div>
@@ -238,6 +297,7 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
  <div class="bar" id="abarw"><i id="abar"></i></div>
  <div class="fbwrap" style="position:relative"><div class="fbbox" style="position:relative"><div class="fb" id="afb"></div><canvas id="snakeC" class="snakeC"></canvas></div><div class="inl" id="ainl"></div></div>
  <div class="row" id="aopts" style="justify-content:center;margin-top:10px"></div>
+ <div id="earbox" hidden><div class="row" style="justify-content:center;margin:0 0 8px"><button id="earPlay" style="background:var(--gold);color:#3a2600;border-color:var(--gold);min-width:150px">🔊 Hear it again</button></div><div class="qgrid ear" id="earAns"></div></div>
  <div id="aend" class="lvlmsg" hidden></div>
 </section>
 
@@ -474,7 +534,7 @@ $('reset').onclick=()=>{if(!confirm('Erase all fretboard progress on this device
 let curTab='path';
 function tab(t){curTab=t;if(S)return;for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b.dataset.tab===t);
  for(const x of TABS)$('t-'+x).hidden=x!==t;if(t==='path')drawPath();if(t==='stats')drawHeat();if(t==='games')bestTxt();if(t!=='tuner'){if(tunerOn)tunerStop();else refStop()}}
-document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(S)quit();if(LS)closeLesson();if(G)closeGame();if(TH)closeTheory();tab(b.dataset.tab)};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(S)quit();if(LS)closeLesson();if(G)closeGame();if(TH)closeTheory();if(!$('ws').hidden)closeWs();if(SG)closeSong();tab(b.dataset.tab)};
 
 // ---------- pitch detection (mic) ----------
 let mic=null,an=null,micBuf=null,micRaf=0,micCb=null,stab={m:-1,n:0};
@@ -525,21 +585,21 @@ $('tGo').onclick=()=>tunerOn?tunerStop():tunerStart();
 
 // ================= ARCADE =================
 let G=null;const afb=$('afb');
-function noteIn(m){if(G&&G.heard)G.heard(m);else heardNote(m)}
+function noteIn(m){if(SG&&SG.playing)return sgInput(m,false);if(G&&G.heard)G.heard(m);else heardNote(m)}
 D.arcade=D.arcade||{};
 board(afb,$('ainl'),(s,f)=>{if(G&&G.tap)G.tap(s,f)});
 function flash(t,col){const e=$('flash');e.textContent=t;e.style.setProperty('--g',col||'#ff4fd8');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
 function hearts(){$('aHearts').textContent=G.practice?'practice':'❤️'.repeat(Math.max(0,G.lives))+'🖤'.repeat(Math.max(0,3-G.lives))}
 function hud(){$('aScore').textContent=G.score;$('aCombo').textContent='x'+mult();$('aLvl').textContent=G.lvlText||G.level;hearts()}
 const mult=()=>Math.min(4,1+Math.floor(G.combo/5));
-function bestTxt(){for(const k of ['rush','tone','snake']){const b=D.arcade[k];$('best-'+k).textContent=b&&b.best?'best '+b.best:''}}
+function bestTxt(){for(const k of Object.keys(GM)){const b=D.arcade[k];$('best-'+k).textContent=b&&b.best?'best '+b.best:''}}
 function openGame(kind,practice){preloadAll();G={kind,practice,score:0,combo:0,lives:3,level:1,over:false,timers:[]};
  for(const t of TABS)$('t-'+t).hidden=true;$('arc').hidden=false;$('aend').hidden=true;$('aopts').innerHTML='';$('chips').innerHTML='';
  $('hwy').hidden=kind!=='rush';$('abarw').hidden=false;clearMarks(afb);snakeClear();
- $('aTitle').textContent={rush:'Fret Rush',tone:'Tone Targets',snake:'Scale Snake'}[kind]+(practice?' · practice':'');
+ $('aTitle').textContent=GM[kind][0]+(practice?' · practice':'');$('earbox').hidden=true;G.tap=null;G.heard=null;
  $('aLvlL').textContent=kind==='tone'?'key':'level';
  $('arc').scrollIntoView({behavior:'smooth',block:'start'});
- ({rush:rushStart,tone:toneStart,snake:snakeStart})[kind]();hud()}
+ GM[kind][1]();hud()}
 function gameTimeout(fn,ms){const t=setTimeout(fn,ms);G.timers.push(t);return t}
 function closeGame(){if(!G)return;G.over=true;G.timers.forEach(clearTimeout);cancelAnimationFrame(G.raf);micStop();G=null;$('arc').hidden=true;tab(curTab)}
 $('aquit').onclick=closeGame;
@@ -737,9 +797,192 @@ function thQuiz(){const T=THEORY[TH.i];$('thprog').style.width='100%';$('thfb').
  $('thq').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||TH.lock)return;TH.lock=true;const ok=+b.dataset.a===Q.c;b.classList.add(ok?'good':'bad');if(!ok)$('thq').querySelector(`[data-a="${Q.c}"]`).classList.add('good');if(ok){TH.right++;pluck(64,.5)}else buzz();
   setTimeout(()=>{TH.lock=false;TH.qi++;thQuiz()},ok?700:1500)}}
 
+// ================= MORE GAMES =================
+const INAME={1:'Minor 2nd',2:'Major 2nd',3:'Minor 3rd',4:'Major 3rd',5:'Perfect 4th',6:'Tritone',7:'Perfect 5th',8:'Minor 6th',9:'Major 6th',10:'Minor 7th',11:'Major 7th',12:'Octave'};
+const CHT={maj:[0,4,7],min:[0,3,7],dim:[0,3,6],aug:[0,4,8],maj7:[0,4,7,11],'7':[0,4,7,10],m7:[0,3,7,10]};
+const CHTN={maj:'Major',min:'Minor',dim:'Diminished',aug:'Augmented',maj7:'Major 7th','7':'Dominant 7th',m7:'Minor 7th'};
+const CHSUF={maj:'',min:'m',dim:'°',aug:'+',maj7:'maj7','7':'7',m7:'m7'};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+function lowCell(m){if(m-40>=0&&m-40<=12)return [5,m-40];if(m-45<=12)return [4,m-45];return [3,m-50]}
+function nearCell(m,s0,f0){let best=null,bd=99;for(let s=0;s<=5;s++){const f=m-OPEN[s];if(f<0||f>12)continue;const d=Math.abs(f-f0)+Math.abs(s-s0)*.6+(s>s0?3:0);if(d<bd){bd=d;best=[s,f]}}return best}
+function levelUpCheck(key,n,needRight){if(G.q>=n){if(G.right>=needRight){G.level++;G.li++;toast('Level up! '+(G.lvlName?G.lvlName():''));if(!G.practice){const a=D.arcade[key]||(D.arcade[key]={best:0});a.li=Math.max(a.li||0,G.li);save()}}else toast('One more go at this level');G.q=0;G.right=0}}
+
+// ---------- Ear Detective ----------
+const EARL=[{t:'Octave, 5th or major 3rd',iv:[12,7,4]},{t:'Add minor 3rd and 4th',iv:[12,7,4,3,5]},{t:'Add 2nd, 6th, minor 7th',iv:[12,7,4,3,5,2,9,10]},{t:'All 12 intervals',iv:[1,2,3,4,5,6,7,8,9,10,11,12]},{t:'Major or minor chord?',ch:['maj','min']},{t:'Chord types and 7ths',ch:['maj','min','dim','aug','maj7','7','m7']}];
+function earStart(){G.li=G.practice?0:Math.min(D.arcade.ear&&D.arcade.ear.li||0,EARL.length-1);G.q=0;G.right=0;$('earbox').hidden=false;$('abarw').hidden=true;G.lvlName=()=>EARL[Math.min(G.li,EARL.length-1)].t;$('earPlay').onclick=()=>earPlay();earNext()}
+function earNext(){if(G.over)return;clearMarks(afb);const L=EARL[Math.min(G.li,EARL.length-1)];G.level=Math.min(G.li,EARL.length-1)+1;G.lvlText=G.level;hud();
+ const r=45+Math.floor(Math.random()*11);let opts,ans,notes;
+ if(L.iv){const i=rnd(L.iv);ans=i;notes=[r,r+i];opts=L.iv.map(x=>[x,INAME[x]])}else{const t=rnd(L.ch);ans=t;notes=CHT[t].map(x=>r+x);opts=L.ch.map(x=>[x,CHTN[x]])}
+ G.e={r,ans,notes,kind:L.iv?'iv':'ch',lock:false};$('aSmall').textContent='Level '+G.level+' · '+L.t;$('aBig').textContent='What do you hear?';$('aHelp').textContent='Question '+(G.q+1)+' of 10';
+ $('earAns').innerHTML=opts.map(([v,n])=>`<button class="qa" data-v="${v}">${n}</button>`).join('');
+ $('earAns').onclick=e=>{const b=e.target.closest('[data-v]');if(!b||G.e.lock)return;G.e.lock=true;const ok=b.dataset.v===String(G.e.ans);b.classList.add(ok?'good':'bad');if(!ok)$('earAns').querySelector(`[data-v="${G.e.ans}"]`).classList.add('good');earShow();
+  G.q++;if(ok){G.right++;G.combo++;G.score+=Math.round(50*mult());flash('RIGHT','#5cf08a')}else{buzz();if(loseLife())return}
+  hud();if(G.practice&&G.q>=6){gameTimeout(gameOver,1400);return}levelUpCheck('ear',10,8);gameTimeout(earNext,ok?1300:2200)};
+ gameTimeout(earPlay,350)}
+function earPlay(){const e=G.e;if(!e)return;actx();if(e.kind==='iv'){pluck(e.notes[0],.75);setTimeout(()=>pluck(e.notes[1],.75),700);setTimeout(()=>{pluck(e.notes[0],.55);pluck(e.notes[1],.55)},1500)}
+ else{e.notes.forEach((m,j)=>setTimeout(()=>pluck(m,.6),j*330));setTimeout(()=>e.notes.forEach((m,j)=>setTimeout(()=>pluck(m,.5),j*18)),e.notes.length*330+250)}}
+function earShow(){const e=G.e,[s,f]=lowCell(e.r);mark(afb,s,f,'root',NAMES[pc(e.r)]);for(const m of e.notes.slice(1)){const c=nearCell(m,s,f);if(c)mark(afb,c[0],c[1],'now',NAMES[pc(m)])}
+ $('aBig').textContent=e.kind==='iv'?INAME[e.ans]:NAMES[pc(e.r)]+CHSUF[e.ans]+' ('+CHTN[e.ans].toLowerCase()+')'}
+
+// ---------- Interval Jump ----------
+const JUMPL=[[7,12],[7,12,4,3],[7,12,4,3,5,10],[7,12,4,3,5,10,2,9,11],[1,2,3,4,5,6,7,8,9,10,11,12]];
+function jumpStart(){G.li=G.practice?0:Math.min(D.arcade.jump&&D.arcade.jump.li||0,JUMPL.length-1);G.q=0;G.right=0;$('abarw').hidden=false;G.lvlName=()=>'';jumpNext()}
+function jumpNext(){if(G.over)return;clearMarks(afb);const L=JUMPL[Math.min(G.li,JUMPL.length-1)];G.level=Math.min(G.li,JUMPL.length-1)+1;G.lvlText=G.level;hud();
+ const s=3+Math.floor(Math.random()*3),f=1+Math.floor(Math.random()*7),m=midiAt(s,f),i=rnd(L);G.j={s,f,m,i,t:pc(m+i),lock:false};
+ mark(afb,s,f,'root',NAMES[pc(m)]);pluck(m,.6);$('aSmall').textContent='From '+NAMES[pc(m)]+', jump up a';$('aBig').textContent=INAME[i];$('aHelp').textContent='close by on the neck';
+ const dur=G.practice?0:Math.max(3000,7000-G.li*800);G.jend=performance.now()+dur;cancelAnimationFrame(G.raf);
+ const tick=()=>{if(!G||G.over||G.kind!=='jump'||G.j.lock)return;if(dur){const l=(G.jend-performance.now())/dur;$('abar').style.width=Math.max(0,l)*100+'%';if(l<=0)return jumpAns(false,null)}else $('abar').style.width='100%';G.raf=requestAnimationFrame(tick)};tick();
+ G.tap=(s2,f2)=>{if(G.j.lock||(s2===G.j.s&&f2===G.j.f))return;const mm=midiAt(s2,f2),ok=pc(mm)===G.j.t&&mm>G.j.m&&mm-G.j.m<=14&&Math.abs(f2-G.j.f)<=5;jumpAns(ok,[s2,f2])}}
+function jumpAns(ok,at){const j=G.j;j.lock=true;cancelAnimationFrame(G.raf);G.q++;
+ if(ok){pluck(midiAt(at[0],at[1]),.7);mark(afb,at[0],at[1],'good',NAMES[j.t]);G.right++;G.combo++;G.score+=Math.round((40+60*Math.max(0,(G.jend-performance.now())/7000))*mult());flash('NICE JUMP','#4fc3ff')}
+ else{buzz();if(at)mark(afb,at[0],at[1],'bad',NAMES[pc(midiAt(at[0],at[1]))]);const c=nearCell(j.m+j.i,j.s,j.f);if(c)mark(afb,c[0],c[1],'show',NAMES[j.t]);flash(at?'MISS':'TIME','#ff4f6d');if(loseLife())return}
+ hud();if(G.practice&&G.q>=8){gameTimeout(gameOver,1200);return}levelUpCheck('jump',10,8);gameTimeout(jumpNext,ok?700:1600)}
+
+// ---------- Chord Builder ----------
+const BUILDL=[{t:['maj'],r:NAT},{t:['min'],r:NAT},{t:['maj','min'],r:[0,1,2,3,4,5,6,7,8,9,10,11]},{t:['dim','aug'],r:NAT},{t:['7','maj7','m7'],r:NAT},{t:['maj','min','dim','aug','7','maj7','m7'],r:[0,1,2,3,4,5,6,7,8,9,10,11]}];
+const DEG={0:'Root',3:'♭3rd',4:'3rd',6:'♭5th',7:'5th',8:'♯5th',10:'♭7th',11:'7th'};
+function buildStart(){G.li=G.practice?0:Math.min(D.arcade.build&&D.arcade.build.li||0,BUILDL.length-1);G.q=0;G.right=0;$('abarw').hidden=false;G.lvlName=()=>'';buildNext()}
+function buildNext(){if(G.over)return;clearMarks(afb);const L=BUILDL[Math.min(G.li,BUILDL.length-1)];G.level=Math.min(G.li,BUILDL.length-1)+1;G.lvlText=G.level;hud();
+ const r=rnd(L.r),t=rnd(L.t),ivs=CHT[t];G.b={r,t,need:ivs.map(i=>(r+i)%12),ivs,got:new Set(),lock:false};
+ $('aSmall').textContent='Build';$('aBig').textContent=NAMES[r]+CHSUF[t];$('aHelp').textContent=CHTN[t]+' · tap each note once, anywhere';buildChips();
+ const dur=G.practice?0:Math.max(6000,12000-G.li*1200);G.bend=performance.now()+dur;cancelAnimationFrame(G.raf);
+ const tick=()=>{if(!G||G.over||G.kind!=='build'||G.b.lock)return;if(dur){const l=(G.bend-performance.now())/dur;$('abar').style.width=Math.max(0,l)*100+'%';if(l<=0)return buildEnd(false)}else $('abar').style.width='100%';G.raf=requestAnimationFrame(tick)};tick();
+ G.tap=(s,f)=>{const b=G.b;if(b.lock)return;const p2=pc(midiAt(s,f));if(b.need.includes(p2)&&!b.got.has(p2)){b.got.add(p2);pluck(midiAt(s,f),.6);mark(afb,s,f,'good',NAMES[p2]);G.score+=Math.round(15*mult());buildChips();hud();if(b.got.size===b.need.length)buildEnd(true)}
+  else if(!b.need.includes(p2)){buzz();mark(afb,s,f,'bad',NAMES[p2]);G.combo=0;flash('NOT IN IT','#ff4f6d');if(loseLife())return;hud()}}}
+function buildChips(){const b=G.b;$('chips').innerHTML=b.ivs.map((i,k)=>{const p2=b.need[k],got=b.got.has(p2);return `<span class="${got?'done':''}">${DEG[i]}: ${got||G.practice?NAMES[p2]:'?'}</span>`}).join('')}
+function buildEnd(ok){const b=G.b;b.lock=true;cancelAnimationFrame(G.raf);G.q++;
+ if(ok){G.right++;G.combo++;G.score+=Math.round(60*mult());flash('CHORD!','#5cf08a');const ms=b.need.map(p2=>{let m=48+p2;return m}).sort((a,c)=>a-c);setTimeout(()=>ms.forEach((m,j)=>setTimeout(()=>pluck(m+(m<52?12:0),.5),j*25)),200)}
+ else{buzz();flash('TIME','#ff4f6d');$('chips').innerHTML=b.ivs.map((i,k)=>`<span class="cur">${DEG[i]}: ${NAMES[b.need[k]]}</span>`).join('');if(loseLife())return}
+ hud();if(G.practice&&G.q>=5){gameTimeout(gameOver,1200);return}levelUpCheck('build',8,6);gameTimeout(buildNext,ok?900:2000)}
+
+// ---------- Echo ----------
+function echoStart(){G.len=2;G.q=0;$('earbox').hidden=false;$('earAns').innerHTML='';$('abarw').hidden=true;$('earPlay').onclick=()=>echoPlay();ansUI();echoNext()}
+function echoPool(){const lv=G.level;const strs=lv<=2?[0,1]:lv<=4?[0,1,2]:[0,1,2,3,4,5],mx=lv<=4?3:5;return span(strs,mx)}
+function echoNext(){if(G.over)return;clearMarks(afb);G.len=Math.min(8,2+Math.floor((G.level-1)/2));const pool=echoPool();const seq=[];for(let i=0;i<G.len;i++){let c;do{c=rnd(pool)}while(seq.length&&c[0]===seq[seq.length-1][0]&&c[1]===seq[seq.length-1][1]);seq.push(c)}
+ G.ec={seq,k:0,lock:true};G.lvlText=G.level;hud();$('aSmall').textContent='Listen, then play it back';$('aBig').textContent=G.len+' notes';$('aHelp').textContent='The first note is shown in gold';
+ const [s0,f0]=seq[0];mark(afb,s0,f0,'root','1');gameTimeout(echoPlay,500);
+ G.tap=(s,f)=>echoIn(midiAt(s,f),[s,f]);G.heard=m=>echoIn(m,null)}
+function echoPlay(){const e=G.ec;if(!e)return;e.lock=true;const gap=G.practice?750:Math.max(420,700-G.level*25);e.seq.forEach(([s,f],j)=>gameTimeout(()=>pluck(midiAt(s,f),.75),j*gap));gameTimeout(()=>{if(G.ec===e)e.lock=false},e.seq.length*gap)}
+function echoIn(m,at){const e=G.ec;if(!e||e.lock)return;const [s,f]=e.seq[e.k],want=midiAt(s,f);
+ if(m===want||(!at&&pc(m)===pc(want)&&Math.abs(m-want)===12)){if(at)pluck(m,.7);mark(afb,s,f,'good',String(e.k+1));e.k++;G.score+=Math.round(10*mult());hud();
+  if(e.k>=e.seq.length){e.lock=true;G.combo++;G.score+=Math.round(40*e.seq.length*mult());flash('ECHO!','#ff9f3c');G.level++;G.q++;hud();if(G.practice&&G.q>=4){gameTimeout(gameOver,1200);return}gameTimeout(echoNext,1100)}}
+ else{if(at){buzz();mark(afb,at[0],at[1],'bad',NAMES[pc(m)])}else return;G.combo=0;flash('TRY AGAIN','#ff4f6d');if(loseLife())return;hud();e.k=0;e.lock=true;gameTimeout(()=>{clearMarks(afb);mark(afb,e.seq[0][0],e.seq[0][1],'root','1');echoPlay()},1100)}}
+
+// registry
+const GM={rush:['Fret Rush',rushStart],tone:['Tone Targets',toneStart],snake:['Scale Snake',snakeStart],ear:['Ear Detective',earStart],jump:['Interval Jump',jumpStart],build:['Chord Builder',buildStart],echo:['Echo',echoStart]};
+
+// ================= CHORD WORKSHOP =================
+const CLIB=[['C','Major','x32010'],['D','Major','xx0232'],['E','Major','022100'],['F','Major','133211'],['G','Major','320003'],['A','Major','x02220'],['B','Major','x24442'],
+ ['Am','Minor','x02210'],['Bm','Minor','x24432'],['Cm','Minor','x35543'],['Dm','Minor','xx0231'],['Em','Minor','022000'],['Fm','Minor','133111'],['F♯m','Minor','244222'],['Gm','Minor','355333'],
+ ['A7','7th','x02020'],['B7','7th','x21202'],['C7','7th','x32310'],['D7','7th','xx0212'],['E7','7th','020100'],['F7','7th','131211'],['G7','7th','320001'],
+ ['Am7','Minor 7','x02010'],['Bm7','Minor 7','x20202'],['Dm7','Minor 7','xx0211'],['Em7','Minor 7','020000'],['F♯m7','Minor 7','242222'],
+ ['Amaj7','Major 7','x02120'],['Cmaj7','Major 7','x32000'],['Dmaj7','Major 7','xx0222'],['Emaj7','Major 7','021100'],['Fmaj7','Major 7','xx3210'],['Gmaj7','Major 7','320002'],
+ ['Asus2','Sus','x02200'],['Asus4','Sus','x02230'],['Dsus2','Sus','xx0230'],['Dsus4','Sus','xx0233'],['Esus4','Sus','022200'],['Csus2','Sus','x30033'],
+ ['E5','Power','022xxx'],['A5','Power','x022xx'],['D5','Power','xx023x'],['G5','Power','355xxx'],['C5','Power','x355xx'],
+ ['Cadd9','Other','x32030'],['G6','Other','320000'],['Bdim','Other','x2343x'],['E6','Other','022120'],['A6','Other','x02222'],['D/F♯','Other','200232']];
+const shp=str=>[...str].map(c=>c==='x'?-1:+c);
+const CTYPES=['All','Major','Minor','7th','Minor 7','Major 7','Sus','Power','Other'];
+const wsfb=$('wsfb'),cffb=$('cffb'),pgfb=$('pgfb');board(wsfb,$('wsinl'),(s,f)=>pluck(midiAt(s,f),.6));
+let wsType='All',wsCur=CLIB[0],cf=[null,null,null,null,null,null]; // cf index 0=low E
+function showShape(el,frets,rootPc){clearMarks(el);frets.forEach((f,i)=>{const s=5-i;if(f<0){mark(el,s,0,'mute','✕');return}const p2=pc(OPEN[s]+f);mark(el,s,f,p2===rootPc?'root':'mark',NAMES[p2])})}
+const rootOf=n=>{const b=n.replace('♯','#').match(/^[A-G]#?/)[0];return ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].indexOf(b)};
+function shapeNotes(fr){return fr.map((f,i)=>f<0?null:OPEN[5-i]+f).filter(x=>x!=null)}
+function strumShape(fr,v=.6,up){const ns=shapeNotes(fr);(up?ns.slice().reverse():ns).forEach((m,j)=>setTimeout(()=>pluck(m,v),j*(up?14:22)))}
+function wsDraw(){$('wsTypes').innerHTML=CTYPES.map(t=>`<button data-t="${t}" class="${t===wsType?'on':''}">${t}</button>`).join('');
+ $('wsChords').innerHTML=CLIB.filter(c=>wsType==='All'||c[1]===wsType).map(c=>`<button data-c="${c[0]}" class="${c===wsCur?'on':''}">${c[0]}</button>`).join('');
+ const fr=shp(wsCur[2]);$('wsName').textContent=wsCur[0];$('wsNotes').textContent=wsCur[1]+' · '+[...new Set(shapeNotes(fr).map(m=>NAMES[pc(m)]))].join(' ');showShape(wsfb,fr,rootOf(wsCur[0]))}
+$('wsTypes').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;wsType=b.dataset.t;wsDraw()};
+$('wsChords').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;wsCur=CLIB.find(c=>c[0]===b.dataset.c);wsDraw();strumShape(shp(wsCur[2]))};
+$('wsStrum').onclick=()=>strumShape(shp(wsCur[2]));
+$('wsPick').onclick=()=>shapeNotes(shp(wsCur[2])).forEach((m,j)=>setTimeout(()=>pluck(m,.65),j*280));
+// chord finder
+const TPL=[['',[0,4,7]],['m',[0,3,7]],['°',[0,3,6]],['+',[0,4,8]],['7',[0,4,7,10]],['maj7',[0,4,7,11]],['m7',[0,3,7,10]],['m7♭5',[0,3,6,10]],['°7',[0,3,6,9]],['sus2',[0,2,7]],['sus4',[0,5,7]],['5',[0,7]],['add9',[0,2,4,7]],['6',[0,4,7,9]],['m6',[0,3,7,9]],['9',[0,2,4,7,10]],['7sus4',[0,5,7,10]],['m(add9)',[0,2,3,7]]];
+board(cffb,$('cfinl'),(s,f)=>{const i=5-s;cf[i]=cf[i]===f?null:f;if(cf[i]!=null)pluck(OPEN[s]+f,.6);cfDraw()});
+function chordName(notes){if(!notes.length)return null;const set=[...new Set(notes.map(pc))],bass=pc(Math.min(...notes));const out=[];
+ for(const r of set)for(const [suf,iv] of TPL){const t=iv.map(i=>(r+i)%12);if(t.length===set.length&&t.every(x=>set.includes(x)))out.push(NAMES[r]+suf+(bass!==r?'/'+NAMES[bass]:''))}
+ out.sort((a,b)=>(a.includes('/')-b.includes('/'))||a.length-b.length);return out}
+function cfDraw(){clearMarks(cffb);cf.forEach((f,i)=>{const s=5-i;if(f==null)mark(cffb,s,0,'mute','✕');else mark(cffb,s,f,'mark',NAMES[pc(OPEN[s]+f)])});
+ const ns=cf.map((f,i)=>f==null?null:OPEN[5-i]+f).filter(x=>x!=null);const n=chordName(ns);
+ if(!ns.length){$('cfName').textContent='–';$('cfAlt').textContent='Tap some frets to build a chord'}
+ else if(n&&n.length){$('cfName').textContent=n[0];$('cfAlt').textContent=n.length>1?'also: '+n.slice(1,4).join(', '):[...new Set(ns.map(m=>NAMES[pc(m)]))].join(' ')}
+ else{$('cfName').textContent='?';$('cfAlt').textContent='Notes: '+[...new Set(ns.map(m=>NAMES[pc(m)]))].join(' ')+' · not a standard chord'}}
+$('cfStrum').onclick=()=>strumShape(cf.map(f=>f==null?-1:f));$('cfClear').onclick=()=>{cf=[null,null,null,null,null,null];cfDraw()};
+// progressions
+const PRESETS=[['I–IV–V in G',['G','C','D','G']],['Pop: I–V–vi–IV',['G','D','Em','C']],['Sad pop: vi–IV–I–V',['Em','C','G','D']],['50s: I–vi–IV–V',['C','Am','F','G']],['Jazz ii–V–I',['Am7','D7','Gmaj7','Gmaj7']],['12-bar blues in A',['A7','A7','A7','A7','D7','D7','A7','A7','E7','D7','A7','E7']],['Folk in D',['D','G','A','D']],['Minor rock: i–VII–VI',['Am','G','F','G']],['Custom',[]]];
+let pg={seq:PRESETS[0][1].slice(),preset:0,playing:false,t:0};board(pgfb,$('pginl'),(s,f)=>pluck(midiAt(s,f),.6));
+const shapeOf=n=>{const c=CLIB.find(x=>x[0]===n);return c?shp(c[2]):null};
+function pgDraw(){$('pgPresets').innerHTML=PRESETS.map((p2,i)=>`<button data-p="${i}" class="${i===pg.preset?'on':''}">${p2[0]}</button>`).join('');
+ const custom=PRESETS[pg.preset][0]==='Custom';
+ $('pgSeq').innerHTML=pg.seq.map((c,j)=>`<span data-j="${j}">${c}${custom?' ✕':''}</span>`).join('')+(custom?`<span style="background:none;color:var(--dim)">${pg.seq.length?'':'Add chords below'}</span>`:'');
+ if(custom&&!$('pgPal')){const d=document.createElement('div');d.id='pgPal';d.className='wsgrid';d.style.marginTop='8px';d.innerHTML=['C','D','E','F','G','A','Am','Dm','Em','Bm','A7','D7','E7','G7','Cmaj7','Fmaj7'].map(c=>`<button data-add="${c}">${c}</button>`).join('');$('pgSeq').after(d);d.onclick=e=>{const b=e.target.closest('[data-add]');if(!b||pg.seq.length>=12)return;pg.seq.push(b.dataset.add);pgDraw();const sh=shapeOf(b.dataset.add);if(sh)strumShape(sh)}}
+ if(!custom&&$('pgPal'))$('pgPal').remove();
+ const c0=pg.seq[0];$('pgNow').textContent=c0||'–';$('pgNext').textContent=pg.seq[1]?'next: '+pg.seq[1]:' ';if(c0)showShape(pgfb,shapeOf(c0),rootOf(c0));else clearMarks(pgfb)}
+$('pgPresets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;pgStop();pg.preset=+b.dataset.p;pg.seq=PRESETS[pg.preset][1].slice();pgDraw()};
+$('pgSeq').onclick=e=>{const b=e.target.closest('[data-j]');if(!b||PRESETS[pg.preset][0]!=='Custom')return;pg.seq.splice(+b.dataset.j,1);pgDraw()};
+$('pgBpm').oninput=e=>$('pgBpmV').textContent=e.target.value;
+function pgStop(){pg.playing=false;clearTimeout(pg.t);$('pgPlay').textContent='▶ Play';for(const s of $('pgSeq').children)s.classList.remove('on');$('pgBeat').innerHTML='&nbsp;'}
+$('pgPlay').onclick=()=>{if(pg.playing)return pgStop();if(!pg.seq.length)return toast('Add some chords first');actx();pg.playing=true;$('pgPlay').textContent='■ Stop';let bar=0,e8=0;
+ const step=()=>{if(!pg.playing)return;const bpm=+$('pgBpm').value,ms=60000/bpm/2,pat=$('pgPat').value,ch=pg.seq[bar%pg.seq.length],sh=shapeOf(ch);
+  if(e8===0){$('pgNow').textContent=ch;$('pgNext').textContent='next: '+pg.seq[(bar+1)%pg.seq.length];if(sh)showShape(pgfb,sh,rootOf(ch));for(const s of $('pgSeq').children)s.classList.toggle('on',+s.dataset.j===bar%pg.seq.length)}
+  if(e8%2===0){click(e8===0);$('pgBeat').textContent=['1','2','3','4'].map((b2,i)=>i===e8/2?'●':'○').join('  ')}
+  const c=pat[e8];if(sh&&!$('pgMute').checked){if(c==='D')strumShape(sh,e8===0?.6:.45);if(c==='U')strumShape(sh,.35,true)}
+  e8++;if(e8>=8){e8=0;bar++}pg.t=setTimeout(step,ms)};step()};
+function openWs(){preloadAll();for(const t of TABS)$('t-'+t).hidden=true;$('ws').hidden=false;wsDraw();cfDraw();pgDraw();$('ws').scrollIntoView({behavior:'smooth',block:'start'})}
+function closeWs(){pgStop();$('ws').hidden=true;tab(curTab)}
+$('openWs').onclick=openWs;$('wsquit').onclick=closeWs;
+$('wsTabs').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;for(const x of $('wsTabs').children)x.classList.toggle('on',x===b);$('wsLib').hidden=b.dataset.w!=='lib';$('wsFind').hidden=b.dataset.w!=='find';$('wsProg').hidden=b.dataset.w!=='prog';if(b.dataset.w!=='prog')pgStop()};
+
+// ================= PLAY-ALONG SONGS =================
+const SONGS=[
+ ['Twinkle Twinkle Little Star','Traditional',100,'C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2 G4 G4 F4 F4 E4 E4 D4:2 G4 G4 F4 F4 E4 E4 D4:2 C4 C4 G4 G4 A4 A4 G4:2 F4 F4 E4 E4 D4 D4 C4:2'],
+ ['Ode to Joy','Beethoven, 1824',100,'E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4:1.5 D4:.5 D4:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2 D4 D4 E4 C4 D4 E4:.5 F4:.5 E4 C4 D4 E4:.5 F4:.5 E4 D4 C4 D4 G3:2 E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 D4:1.5 C4:.5 C4:2'],
+ ['Happy Birthday','Traditional',110,'G3:.75 G3:.25 A3 G3 C4 B3:2 G3:.75 G3:.25 A3 G3 D4 C4:2 G3:.75 G3:.25 G4 E4 C4 B3 A3:2 F4:.75 F4:.25 E4 C4 D4 C4:2'],
+ ['Jingle Bells','J. Pierpont, 1857',120,'E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 E4 D4 D4 E4 D4:2 G4:2 E4 E4 E4:2 E4 E4 E4:2 E4 G4 C4:1.5 D4:.5 E4:4 F4 F4 F4:1.5 F4:.5 F4 E4 E4 E4:.5 E4:.5 G4 G4 F4 D4 C4:4'],
+ ['When the Saints Go Marching In','Traditional',120,'C4 E4 F4 G4:4 C4 E4 F4 G4:4 C4 E4 F4 G4:2 E4:2 C4:2 E4:2 D4:4 E4 E4 D4 C4:3 C4 E4:2 G4:2 G4 F4:3 E4 F4 G4:2 E4:2 C4:2 D4:2 C4:4'],
+ ['Amazing Grace','Traditional',80,'D4 G4:2 B4:.5 G4:.5 B4:2 A4 G4:2 E4 D4:2 D4 G4:2 B4:.5 G4:.5 B4:2 A4 D5:3 B4 D5:1.5 B4:.5 D5:.5 B4:.5 G4:2 D4 E4:1.5 G4:.5 G4 E4 D4:2 D4 G4:2 B4:.5 G4:.5 B4:2 A4 G4:3'],
+ ['Greensleeves','English, 1500s',110,'A4 C5:2 D5 E5:1.5 F5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:2 A4 A4:1.5 G#4:.5 A4 B4:2 G#4 E4:2 A4 C5:2 D5 E5:1.5 F5:.5 E5 D5:2 B4 G4:1.5 A4:.5 B4 C5:1.5 B4:.5 A4 G#4:1.5 F#4:.5 G#4 A4:3'],
+ ['Für Elise (opening)','Beethoven, 1810',90,'E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 G#4:.5 B4:.5 C5:1.5 E4:.5 E5:.5 D#5:.5 E5:.5 D#5:.5 E5:.5 B4:.5 D5:.5 C5:.5 A4:1.5 C4:.5 E4:.5 A4:.5 B4:1.5 E4:.5 C5:.5 B4:.5 A4:2']];
+const NIDX={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
+function parseSong(str){let prev=null;return str.trim().split(/\s+/).map(tok=>{const [n,b]=tok.split(':'),mm=n.match(/^([A-G]#?)(\d)$/),m=12*(+mm[2]+1)+NIDX[mm[1]];
+ let best=null,bc=1e9;for(let s=0;s<6;s++){const f=m-OPEN[s];if(f<0||f>12)continue;const c=f*1+(prev?Math.abs(f-prev[1])*.35+Math.abs(s-prev[0])*.2:0)+(f>5?4:0);if(c<bc){bc=c;best=[s,f]}}
+ prev=best;return {m,b:b?+b:1,s:best[0],f:best[1]}})}
+$('songList').innerHTML=SONGS.map((s2,i)=>`<div class="lvl"><div class="n" style="font-size:18px">♪</div><div><b>${s2[0]}</b><small>${s2[1]}${D.songs&&D.songs[i]?' · played ✓':''}</small></div><div class="btns"><button data-song="${i}" class="pri">Play</button></div></div>`).join('');
+$('songList').onclick=e=>{const b=e.target.closest('[data-song]');if(b)openSong(+b.dataset.song)};
+const sgfb=$('sgfb');let SG=null;
+board(sgfb,$('sginl'),(s,f)=>{if(!SG)return;pluck(midiAt(s,f),.7);sgInput(midiAt(s,f),true)});
+function openSong(i){preloadAll();const S3=SONGS[i];SG={i,notes:parseSong(S3[3]),k:0,bpm:S3[2],mode:SG&&SG.mode||'wait',playing:false,t:0,hits:0};
+ for(const t of TABS)$('t-'+t).hidden=true;$('song').hidden=false;$('sgEnd').hidden=true;$('sgTitle').textContent=S3[0];sgModeUI();sgInpUI();sgDraw();$('song').scrollIntoView({behavior:'smooth',block:'start'})}
+function closeSong(){sgStop();micStop();SG=null;$('song').hidden=true;tab(curTab)}
+$('sgquit').onclick=closeSong;
+function sgModeUI(){for(const x of $('sgMode').children)x.classList.toggle('on',x.dataset.m===SG.mode);$('sgInp').parentElement.hidden=SG.mode==='hear'}
+function sgInpUI(){for(const x of $('sgInp').children)x.classList.toggle('on',x.dataset.i===D.input)}
+$('sgMode').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;sgStop();SG.mode=b.dataset.m;sgModeUI();sgDraw()};
+$('sgInp').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;D.input=b.dataset.i;save();sgInpUI();micStop();if(SG.playing)sgInputStart()};
+$('sgSpd').oninput=e=>$('sgSpdV').textContent=e.target.value+'%';
+function sgInputStart(){if(SG.mode==='hear')return;if(D.input==='mic')micStart();if(D.input==='midi')midiStart()}
+function sgDraw(){const N=SG.notes,k=SG.k;$('sgprog').style.width=(k/N.length*100)+'%';clearMarks(sgfb);
+ const lo=Math.max(0,k-2),hi=Math.min(N.length,lo+7);$('sgLane').innerHTML=N.slice(lo,hi).map((n,j)=>`<span class="${lo+j<k?'past':lo+j===k?'cur':''}">${NAMES[pc(n.m)]}<small>${SL[n.s]}${n.f}</small></span>`).join('');
+ const c=N[k];if(!c){$('sgNote').textContent='♪';return}
+ const nx=N[k+1];if(nx&&!(nx.s===c.s&&nx.f===c.f))mark(sgfb,nx.s,nx.f,'next',NAMES[pc(nx.m)]);mark(sgfb,c.s,c.f,'now',NAMES[pc(c.m)]);
+ $('sgNote').textContent=NAMES[pc(c.m)];$('sgWhere').textContent=SNAME[c.s]+' string, '+(c.f?'fret '+c.f:'open');$('sgHint').textContent=SG.mode==='wait'?'Play it when you\'re ready':SG.mode==='flow'?'Play along in time':'Listen and watch the neck'}
+function sgStop(){if(!SG)return;SG.playing=false;clearTimeout(SG.t);clearTimeout(SG.ht);$('sgGo').textContent='▶ Start'}
+$('sgRestart').onclick=()=>{sgStop();SG.k=0;SG.hits=0;$('sgEnd').hidden=true;sgDraw()};
+$('sgGo').onclick=()=>{if(SG.playing){sgStop();micStop();return}actx();if(SG.k>=SG.notes.length){SG.k=0;SG.hits=0}$('sgEnd').hidden=true;SG.playing=true;$('sgGo').textContent='■ Pause';sgInputStart();
+ if(SG.mode==='wait'){sgDraw();sgHintTimer()}else sgTick()};
+const beatMs=()=>60000/SG.bpm/(+$('sgSpd').value/100);
+function sgTick(){if(!SG||!SG.playing)return;const c=SG.notes[SG.k];if(!c)return sgDone();sgDraw();SG.got=false;
+ pluck(c.m,SG.mode==='hear'?.75:.35);SG.t=setTimeout(()=>{if(SG.mode==='flow'&&SG.got)SG.hits++;SG.k++;sgTick()},c.b*beatMs())}
+function sgHintTimer(){clearTimeout(SG.ht);SG.ht=setTimeout(()=>{if(SG&&SG.playing&&SG.mode==='wait'){const c=SG.notes[SG.k];if(c)pluck(c.m,.4)}},5000)}
+function sgInput(m,tapped){if(!SG||!SG.playing)return;const c=SG.notes[SG.k];if(!c)return;const ok=m===c.m||(!tapped&&pc(m)===pc(c.m)&&Math.abs(m-c.m)===12);
+ if(SG.mode==='flow'){if(ok)SG.got=true;return}
+ if(SG.mode!=='wait')return;if(ok){if(!tapped)pluck(c.m,.15);SG.hits++;SG.k++;if(SG.k>=SG.notes.length)return sgDone();sgDraw();sgHintTimer()}else if(tapped){buzz()}}
+function sgDone(){sgStop();micStop();$('sgprog').style.width='100%';D.songs=D.songs||{};D.songs[SG.i]=1;save();const N=SG.notes.length;
+ $('sgEnd').hidden=false;$('sgEnd').innerHTML=`<div style="font-size:26px;font-weight:900">Song complete! 🎶</div>${SG.mode==='flow'?`<div>${SG.hits} of ${N} notes in time</div>`:''}<div class="hint">Try it faster with the Speed slider${SG.mode==='wait'?', or switch to Play along':''}.</div>`;
+ $('songList').innerHTML=$('songList').innerHTML}
+
 drawPath();
 if(location.hash==='#tuner'){tab('tuner');}
-window.__G=()=>G;window.__fret={D,LEVELS,heardNote:m=>heardNote(m),get S(){return S}};
+window.__G=()=>G;window.__SG=()=>SG;window.__fret={D,LEVELS,heardNote:m=>heardNote(m),get S(){return S}};
 }
 </script>
 </body>
