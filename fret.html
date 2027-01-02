@@ -104,6 +104,7 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 .lvlmsg{font-size:15px;color:var(--ink);text-align:center;margin:10px 0 0}
 .tip{background:#1b1226;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:15px;margin:10px 0}
 .tip b{color:var(--gold)}
+.tip:empty{display:none}
 .cell.lbl .dot{background:#fbf3ff26;color:var(--ink)}
 .cell.now .dot{background:var(--gold);color:#3a2600;transform:scale(1.2);box-shadow:0 0 0 4px #ffc65c55}
 .cell.hintc .dot{background:var(--gold);color:#3a2600;animation:pulse .9s infinite alternate}
@@ -134,6 +135,13 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 .flash{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font-size:44px;font-weight:900;color:#fff;text-shadow:0 0 18px var(--g,#ff4fd8);pointer-events:none;opacity:0;z-index:30;letter-spacing:2px}
 .flash.go{animation:fl .7s}
 @keyframes fl{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+.pat{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0 10px}
+.beat{text-align:center;background:#1b1226;border:1px solid var(--line);border-radius:10px;padding:4px 0}
+.beat small{display:block;font-size:11px;color:var(--dim);font-weight:800}.beat b{font-size:22px;font-weight:900}
+.beat.and{opacity:.8}.beat.on{background:var(--gold);color:#3a2600;border-color:var(--gold)}.beat.on small{color:#3a2600}
+.chips.big span{font-size:17px;padding:6px 12px}.chips span.on{background:var(--gold);color:#3a2600}
+.qgrid{display:grid;gap:8px;margin-top:8px}.qa{min-height:54px;font-size:17px;text-align:left;padding:0 16px}
+.qa.good{background:var(--teal);color:#062a26;border-color:var(--teal)}.qa.bad{background:var(--hot);color:#2a0b0b;border-color:var(--hot)}
 </style>
 </head>
 <body>
@@ -149,7 +157,22 @@ select{min-height:44px;border-radius:12px;border:1px solid var(--line);backgroun
 <div id="t-path">
  <section class="coach" id="coach"><div class="ic">★</div><div><b id="coachT">Today's 5 minutes</b><p id="coachP"></p></div><button id="daily">Start today's session</button></section>
  <section><h2>Note path</h2><div class="row" style="margin-bottom:6px"><span style="color:var(--dim);font-size:14px;font-weight:700">Answer by</span><div class="seg" id="inp2"><button data-i="tap">Tapping</button><button data-i="mic">Playing (mic)</button><button data-i="midi">Jammy</button></div></div><div id="levels"></div></section>
+ <section><h2>Theory path</h2><p class="hint" style="margin:0 0 6px">Short lessons with sounds you can hear, then a 3-question quiz.</p><div id="theory"></div></section>
 </div>
+<section id="thx" hidden>
+ <div class="row" style="justify-content:space-between"><b id="thTitle">Lesson</b><button id="thquit" style="min-height:36px">Done</button></div>
+ <div class="bar"><i id="thprog"></i></div>
+ <div class="small" id="thStep" style="color:var(--dim);font-size:13px;font-weight:700"></div>
+ <h3 id="thH" style="font-size:24px;font-weight:900;margin:2px 0 4px;line-height:1.15"></h3>
+ <p class="tip" id="thX"></p>
+ <div id="thpat" class="pat"></div>
+ <div id="thprogs" class="chips big"></div>
+ <div id="thfb"><div class="fbwrap"><div class="fbbox"><div class="fb" id="tfb"></div></div><div class="inl" id="tinl"></div></div></div>
+ <div class="row" style="justify-content:center;margin-top:10px"><button id="thplay" style="background:var(--gold);color:#3a2600;border-color:var(--gold)">▶ Hear it</button></div>
+ <div class="row" id="thnav" style="justify-content:center;margin-top:8px"><button id="thback">◀ Back</button><button id="thnext" style="background:var(--teal);color:#062a26;border-color:var(--teal)">Next ▶</button></div>
+ <div id="thq" class="qgrid" hidden></div>
+</section>
+
 
 <!-- PLAY AREA (shared by path + practice) -->
 <section id="play" hidden>
@@ -404,7 +427,7 @@ function practiceLevel(i){const L=LEVELS[i];startSession({title:'Practice · '+L
 function testLevel(i){const L=LEVELS[i];startSession({title:'Test '+(i+1)+' · '+L.t,pool:L.cells(),modes:L.mix,acc:!!L.acc,count:PER,level:i,input:D.input==='tap'?'tap':D.input})}
 
 // ---------- path screen ----------
-function drawPath(){$('levels').innerHTML=LEVELS.map((L,i)=>{const b=D.best[i],st=i<D.level?'done':i===D.level?'cur':'locked';
+function drawPath(){if(typeof drawTheory==='function'&&$('theory'))setTimeout(drawTheory);$('levels').innerHTML=LEVELS.map((L,i)=>{const b=D.best[i],st=i<D.level?'done':i===D.level?'cur':'locked';
   return `<div class="lvl ${st}"><div class="n">${i<D.level?'✓':i+1}</div><div><b>${L.t}</b><small>${L.d}${b?` · best ${Math.round(b.acc*100)}%, ${(b.ms/1000).toFixed(1)}s`:''}</small></div>${i<=D.level?`<div class="btns"><button data-learn="${i}" class="${D.learned[i]?'':'pri'}">Learn</button>${D.learned[i]||i<D.level?`<button data-l="${i}" class="${i===D.level?'pri':''}">Test</button>`:''}</div>`:'<span style="color:var(--dim)">🔒</span>'}</div>`}).join('');
  coach()}
 $('levels').onclick=e=>{const a=e.target.closest('[data-learn]');if(a)return openLesson(+a.dataset.learn);const b=e.target.closest('[data-l]');if(!b)return;testLevel(+b.dataset.l)};
@@ -451,7 +474,7 @@ $('reset').onclick=()=>{if(!confirm('Erase all fretboard progress on this device
 let curTab='path';
 function tab(t){curTab=t;if(S)return;for(const b of document.querySelectorAll('.tabs button'))b.classList.toggle('on',b.dataset.tab===t);
  for(const x of TABS)$('t-'+x).hidden=x!==t;if(t==='path')drawPath();if(t==='stats')drawHeat();if(t==='games')bestTxt();if(t!=='tuner'){if(tunerOn)tunerStop();else refStop()}}
-document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(S)quit();if(LS)closeLesson();if(G)closeGame();tab(b.dataset.tab)};
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(S)quit();if(LS)closeLesson();if(G)closeGame();if(TH)closeTheory();tab(b.dataset.tab)};
 
 // ---------- pitch detection (mic) ----------
 let mic=null,an=null,micBuf=null,micRaf=0,micCb=null,stab={m:-1,n:0};
@@ -634,6 +657,85 @@ function snakeClear(){const x=sc.getContext('2d');x.clearRect(0,0,sc.width,sc.he
 function snakeDraw(){const box=afb.getBoundingClientRect();sc.width=box.width*2;sc.height=box.height*2;const x=sc.getContext('2d');x.clearRect(0,0,sc.width,sc.height);
  const pts=[];for(let j=Math.max(0,G.k-7);j<G.k;j++){const c=cellEl(afb,G.path[j][0],G.path[j][1]).getBoundingClientRect();pts.push([(c.left+c.width/2-box.left)*2,(c.top+c.height/2-box.top)*2])}
  if(pts.length<2)return;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#ff8a5ccc';x.lineWidth=18;x.shadowColor='#ffc65c';x.shadowBlur=14;x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.stroke()}
+
+// ================= THEORY PATH =================
+// cells: [stringIndexFromLowE(0=low E..5=high e), fret, label, kind]  kind: r=root, n=note, g=gold
+const SH={G:[3,2,0,0,0,3],C:[-1,3,2,0,1,0],D:[-1,-1,0,2,3,2],Em:[0,2,2,0,0,0],Am:[-1,0,2,2,1,0],Bm:[-1,2,4,4,3,2],A:[-1,0,2,2,2,0],E:[0,2,2,1,0,0],E7:[0,2,0,1,0,0],A7:[-1,0,2,0,2,0],D7:[-1,-1,0,2,1,2],Dm:[-1,-1,0,2,3,1],F:[1,3,3,2,1,1]};
+const iv=(s,f)=>[s,f];
+const THEORY=[
+ {t:'Intervals as shapes',d:'Fifths, octaves, thirds and sevenths',slides:[
+  {h:'What is an interval?',x:'An interval is the distance between two notes. On guitar every interval is a <b>shape</b>, and the shape works anywhere on the neck. Here\'s the root <b>A</b> (gold) on the low E string, fret 5.',c:[[0,5,'A','r']],p:[[45]]},
+  {h:'The fifth',x:'One string up, two frets up: that\'s the <b>perfect fifth</b> (E). Root + fifth together is a <b>power chord</b>, the sound of rock.',c:[[0,5,'A','r'],[1,7,'E','n']],p:[[45],[52],[45,52]]},
+  {h:'The octave',x:'Two strings up, two frets up: the <b>same note, higher</b>. This octave shape is a great way to find notes fast.',c:[[0,5,'A','r'],[2,7,'A','g']],p:[[45],[57]]},
+  {h:'Major third',x:'One string up, <b>one fret back</b>: the <b>major 3rd</b> (C♯). It sounds bright and happy.',c:[[0,5,'A','r'],[1,4,'C♯','n']],p:[[45],[49],[45,49]]},
+  {h:'Minor third',x:'One string up, <b>two frets back</b>: the <b>minor 3rd</b> (C). It sounds darker, a bit sad. This one note is the whole difference between major and minor chords.',c:[[0,5,'A','r'],[1,3,'C','n']],p:[[45],[48],[45,48]]},
+  {h:'Perfect fourth',x:'Same fret, <b>one string up</b>: the <b>perfect 4th</b> (D). Open, strong and a little unfinished.',c:[[0,5,'A','r'],[1,5,'D','n']],p:[[45],[50]]},
+  {h:'Sevenths',x:'Two strings up, same fret: the <b>minor 7th</b> (G), the bluesy one. One more fret up is the <b>major 7th</b> (G♯): dreamy, jazzy.',c:[[0,5,'A','r'],[2,5,'G','n'],[2,6,'G♯','g']],p:[[45],[55],[45],[56]]}],
+  quiz:[{q:'Root on the low E string. One string up, two frets up is the…',a:['Fifth','Octave','Minor 3rd'],c:0},{q:'Which interval makes a chord minor?',a:['Minor 3rd','Perfect 4th','Fifth'],c:0},{q:'Two strings up, two frets up gives you…',a:['The octave','The major 7th','The fourth'],c:0}]},
+ {t:'Triads',d:'Major and minor chords, and their inversions',slides:[
+  {h:'Three notes make a chord',x:'A <b>triad</b> is root + 3rd + 5th. Stack a <b>major 3rd</b> and you get a <b>major</b> chord. Here\'s <b>A major</b> on the D, G and B strings: A, C♯, E.',c:[[2,7,'A','r'],[3,6,'C♯','n'],[4,5,'E','n']],p:[[57,61,64],[57],[61],[64]]},
+  {h:'Minor triad',x:'Lower the 3rd by one fret and it turns <b>minor</b>. <b>A minor</b>: A, C, E. Move just that one note back and forth and listen to the mood change.',c:[[2,7,'A','r'],[3,5,'C','n'],[4,5,'E','n']],p:[[57,60,64],[57,61,64],[57,60,64]]},
+  {h:'Root position',x:'Same chord, different order. <b>C major</b> on the top three strings with the root C at the bottom is <b>root position</b>.',c:[[3,5,'C','r'],[4,5,'E','n'],[5,3,'G','n']],p:[[60,64,67]]},
+  {h:'First inversion',x:'Put the <b>3rd</b> (E) at the bottom and it\'s the <b>1st inversion</b>. Still C major, just higher up the neck.',c:[[3,9,'E','n'],[4,8,'G','n'],[5,8,'C','r']],p:[[64,67,72]]},
+  {h:'Second inversion',x:'Put the <b>5th</b> (G) at the bottom: <b>2nd inversion</b>. It\'s the top of the open C chord she may already know!',c:[[3,0,'G','n'],[4,1,'C','r'],[5,0,'E','n']],p:[[55,60,64]]}],
+  quiz:[{q:'A triad is built from…',a:['Root, 3rd and 5th','Root, 4th and 7th','Any three notes'],c:0},{q:'To turn a major triad minor, you move…',a:['The 3rd down one fret','The root up one fret','The 5th down two frets'],c:0},{q:'Which note is at the bottom of a 1st inversion?',a:['The 3rd','The root','The 5th'],c:0}]},
+ {t:'Scales',d:'Major, minor pentatonic, blues and major pentatonic',slides:[
+  {h:'The major scale',x:'Every major scale follows the same steps: <b>W W H W W W H</b> (W = 2 frets, H = 1 fret). Here\'s <b>G major</b> climbing the low E string.',c:[[0,3,'G','r'],[0,5,'A','n'],[0,7,'B','n'],[0,8,'C','n'],[0,10,'D','n'],[0,12,'E','n']],p:[[43],[45],[47],[48],[50],[52],[54],[55]]},
+  {h:'Minor pentatonic, box 1',x:'Five notes, two per string. This box at fret 5 is <b>A minor pentatonic</b>, the most-played solo shape in rock and blues. Gold spots are the root, A.',c:[[0,5,'A','r'],[0,8,'C','n'],[1,5,'D','n'],[1,7,'E','n'],[2,5,'G','n'],[2,7,'A','r'],[3,5,'C','n'],[3,7,'D','n'],[4,5,'E','n'],[4,8,'G','n'],[5,5,'A','r'],[5,8,'C','n']],p:[[45],[48],[50],[52],[55],[57],[60],[62],[64],[67],[69],[72]]},
+  {h:'The blues note',x:'Add one extra note between the 4th and 5th: the <b>♭5, the blue note</b> (E♭). Slide through it, don\'t sit on it.',c:[[0,5,'A','r'],[0,8,'C','n'],[1,5,'D','n'],[1,6,'E♭','g'],[1,7,'E','n'],[2,5,'G','n'],[2,7,'A','r']],p:[[45],[48],[50],[51],[52],[55],[57]]},
+  {h:'Major pentatonic',x:'Slide the same box <b>3 frets lower</b> (fret 2) and it becomes <b>A major pentatonic</b>: sunny and country. Same shape, new root position.',c:[[0,5,'A','r'],[0,2,'F♯','n'],[1,2,'B','n'],[1,4,'C♯','n'],[2,2,'E','n'],[2,4,'F♯','n'],[3,2,'A','r'],[3,4,'B','n'],[4,2,'C♯','n'],[4,5,'E','n'],[5,2,'F♯','n'],[5,5,'A','r']],p:[[45],[47],[49],[52],[54],[57]]}],
+  quiz:[{q:'The major scale step pattern is…',a:['W W H W W W H','W H W W H W W','H W W W H W W'],c:0},{q:'How many notes in a pentatonic scale?',a:['5','6','7'],c:0},{q:'The blues scale adds which note?',a:['The ♭5','The major 7th','The 2nd'],c:0}]},
+ {t:'Rhythm and strumming',d:'The pulse, eighth notes and syncopation',slides:[
+  {h:'Feel the pulse',x:'Music sits on a steady beat. Count <b>1 2 3 4</b> with the click and strum <b>down on every beat</b>. Keep the strumming hand relaxed, from the wrist.',pat:'D-D-D-D-',ch:'Em'},
+  {h:'Eighth notes',x:'Split each beat in two: <b>1 & 2 & 3 & 4 &</b>. <b>Down</b> on the numbers, <b>up</b> on the "ands". The hand never stops moving.',pat:'DUDUDUDU',ch:'Em'},
+  {h:'The campfire strum',x:'Keep the hand moving but <b>miss the strings</b> on some strums: <b>D, D U, U D U</b>. This is the strum behind thousands of songs.',pat:'D-DU-UDU',ch:'G'},
+  {h:'Syncopation',x:'Skipping a down on beat 3 and hitting the "and" makes it <b>push and pull</b>. That off-beat kick is <b>syncopation</b>, the groove in funk and reggae.',pat:'D-DU-U-U',ch:'Am'},
+  {h:'Reggae skank',x:'Only the <b>"ands"</b>, short and choppy: <b>up strums on the off-beats</b>. Mute right after each one.',pat:'-U-U-U-U',ch:'Am'}],
+  quiz:[{q:'In "1 & 2 &", up strums land on…',a:['The "ands"','The numbers','Every other bar'],c:0},{q:'To skip a strum but keep time, you…',a:['Keep the hand moving and miss the strings','Stop the hand','Strum twice as fast'],c:0},{q:'Accenting the off-beats is called…',a:['Syncopation','Vibrato','An inversion'],c:0}]},
+ {t:'Chord progressions',d:'Chords in a key and the famous progressions',slides:[
+  {h:'Chords in a key',x:'Build a triad on each note of a scale and you get the key\'s chords. In <b>G</b>: <b>I</b> G, <b>ii</b> Am, <b>iii</b> Bm, <b>IV</b> C, <b>V</b> D, <b>vi</b> Em. Capital = major, lowercase = minor.',prog:['G','Am','Bm','C','D','Em']},
+  {h:'I – IV – V',x:'<b>G – C – D</b>. The backbone of rock, folk and blues. Three chords, countless songs.',prog:['G','C','D','G']},
+  {h:'I – V – vi – IV',x:'<b>G – D – Em – C</b>. The pop progression. Hundreds of hits use exactly these four.',prog:['G','D','Em','C']},
+  {h:'ii – V – I',x:'<b>Am – D – G</b>. The heart of jazz: tension on the V, then home on the I.',prog:['Am','D7','G','G']},
+  {h:'12-bar blues',x:'In <b>A</b>: four bars of A, two of D, two of A, then E, D, A, E. Count it out: the turnaround at the end sends you back to the top.',prog:['A7','A7','A7','A7','D7','D7','A7','A7','E7','D7','A7','E7']},
+  {h:'Secondary dominant',x:'A major chord that points to a chord other than home. <b>E7 → Am</b>: E7 is the "V of vi" in the key of C. It adds a surprise pull before landing.',prog:['C','E7','Am','F']}],
+  quiz:[{q:'In the key of G, the IV chord is…',a:['C','D','Em'],c:0},{q:'The pop progression I–V–vi–IV in G is…',a:['G D Em C','G C D G','Am D G G'],c:0},{q:'How many bars in a standard blues?',a:['12','8','16'],c:0}]}];
+D.theory=D.theory||{};
+function drawTheory(){$('theory').innerHTML=THEORY.map((T,i)=>{const d=D.theory[i];return `<div class="lvl ${d?'done':i===THEORY.findIndex((_,j)=>!D.theory[j])?'cur':''}"><div class="n">${d?'✓':i+1}</div><div><b>${T.t}</b><small>${T.d}${d?' · '+d+'/3 on the quiz':''}</small></div><div class="btns"><button data-th="${i}" class="${d?'':'pri'}">${d?'Review':'Start'}</button></div></div>`}).join('')}
+$('theory').onclick=e=>{const b=e.target.closest('[data-th]');if(b)openTheory(+b.dataset.th)};
+const tfb=$('tfb');board(tfb,$('tinl'),(s,f)=>{pluck(midiAt(s,f),.6)});
+let TH=null;
+function openTheory(i){preloadAll();TH={i,k:0,quiz:false,qi:0,right:0};for(const t of TABS)$('t-'+t).hidden=true;$('thx').hidden=false;thShow();$('thx').scrollIntoView({behavior:'smooth',block:'start'})}
+function closeTheory(){if(!TH)return;clearTimeout(TH.pt);clearInterval(TH.pi);TH=null;$('thx').hidden=true;tab(curTab)}
+$('thquit').onclick=closeTheory;
+function thStop(){if(!TH)return;clearInterval(TH.pi);clearTimeout(TH.pt);TH.playing=false;$('thplay').textContent='▶ Hear it'}
+function thShow(){thStop();const T=THEORY[TH.i];$('thTitle').textContent=T.t;$('thq').hidden=true;$('thnav').hidden=false;
+ if(TH.quiz)return thQuiz();
+ const S2=T.slides[TH.k];$('thStep').textContent=(TH.k+1)+' of '+T.slides.length;$('thH').textContent=S2.h;$('thX').innerHTML=S2.x;$('thprog').style.width=((TH.k+1)/(T.slides.length+1)*100)+'%';
+ clearMarks(tfb);$('thpat').innerHTML='';$('thprogs').innerHTML='';$('thfb').hidden=false;
+ if(S2.c)for(const [i,f,l,k] of S2.c)mark(tfb,5-i,f,k==='r'?'root':k==='g'?'now':'mark',l);
+ if(S2.pat){$('thpat').innerHTML=[...S2.pat].map((c,j)=>`<div class="beat ${j%2?'and':''}" data-j="${j}"><small>${j%2?'&':j/2+1}</small><b>${c==='D'?'↓':c==='U'?'↑':'·'}</b></div>`).join('');chordMark(S2.ch)}
+ if(S2.prog){$('thprogs').innerHTML=S2.prog.map((c,j)=>`<span data-j="${j}">${c}</span>`).join('');chordMark(S2.prog[0])}
+ $('thback').disabled=TH.k===0;$('thnext').textContent=TH.k===T.slides.length-1?'Quiz ▶':'Next ▶';$('thplay').hidden=false}
+function chordMark(n){clearMarks(tfb);const sh=SH[n];if(!sh)return;sh.forEach((f,i)=>{if(f>=0)mark(tfb,5-i,f,i===sh.findIndex(x=>x>=0)?'root':'mark',NAMES[pc(OPEN[5-i]+f)])})}
+function strum(n,up,v=.55){const sh=SH[n];if(!sh)return;const ns=sh.map((f,i)=>f<0?null:OPEN[5-i]+f).filter(x=>x!=null);(up?ns.slice(-4).reverse():ns).forEach((m,j)=>setTimeout(()=>pluck(m,v*(up?.7:1)),j*(up?14:20)))}
+function click(acc){actx();const t=ctx.currentTime,o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=acc?1600:1100;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.06)}
+$('thplay').onclick=()=>{if(!TH)return;if(TH.playing)return thStop();const S2=THEORY[TH.i].slides[TH.k];actx();TH.playing=true;$('thplay').textContent='■ Stop';
+ if(S2.p){let j=0;const stepF=()=>{if(!TH||!TH.playing)return;if(j>=S2.p.length)return thStop();S2.p[j].forEach((m,q)=>setTimeout(()=>pluck(m,.65),q*25));j++;TH.pt=setTimeout(stepF,S2.p[j-1].length>1?1100:650)};stepF()}
+ else if(S2.pat){const bpm=80,ms=60000/bpm/2;let j=0,bars=0;TH.pi=setInterval(()=>{const c=S2.pat[j];for(const b of $('thpat').children)b.classList.toggle('on',+b.dataset.j===j);if(j%2===0)click(j===0);if(c==='D')strum(S2.ch,false);if(c==='U')strum(S2.ch,true);j=(j+1)%8;if(j===0&&++bars>=4)thStop()},ms)}
+ else if(S2.prog){const ms=60000/90;let bar=0,beat=0;const step=()=>{if(!TH||!TH.playing)return;const ch=S2.prog[bar];if(beat===0){for(const s of $('thprogs').children)s.classList.toggle('on',+s.dataset.j===bar);chordMark(ch)}
+  click(beat===0);strum(ch,false,beat===0?.6:.4);beat++;if(beat>=(S2.prog.length>6?2:4)){beat=0;bar++;if(bar>=S2.prog.length)return TH.pt=setTimeout(thStop,ms)}TH.pt=setTimeout(step,ms)};step()}};
+$('thnext').onclick=()=>{const T=THEORY[TH.i];if(TH.k<T.slides.length-1){TH.k++;thShow()}else{TH.quiz=true;TH.qi=0;TH.right=0;thShow()}};
+$('thback').onclick=()=>{if(TH.k>0){TH.k--;thShow()}};
+function thQuiz(){const T=THEORY[TH.i];$('thprog').style.width='100%';$('thfb').hidden=true;$('thpat').innerHTML='';$('thprogs').innerHTML='';$('thplay').hidden=true;$('thnav').hidden=true;$('thq').hidden=false;
+ if(TH.qi>=T.quiz.length){const r=TH.right;D.theory[TH.i]=Math.max(D.theory[TH.i]||0,r);save();$('thStep').textContent='Quiz done';$('thH').textContent=r+' of '+T.quiz.length+' right'+(r===T.quiz.length?' 🎉':'');
+  $('thX').innerHTML=r>=2?'Nice work. This lesson is marked done on the Path.':'Have another look through the lesson and try again.';
+  $('thq').innerHTML=`<div class="row" style="justify-content:center"><button id="thre">Review lesson</button><button id="thdone" style="background:var(--teal);color:#062a26;border-color:var(--teal)">Done</button></div>`;
+  $('thre').onclick=()=>{TH.quiz=false;TH.k=0;thShow()};$('thdone').onclick=closeTheory;if(r<2)delete D.theory[TH.i],save();return}
+ const Q=T.quiz[TH.qi],ord=Q.a.map((a,j)=>j).sort(()=>Math.random()-.5);$('thStep').textContent='Quiz '+(TH.qi+1)+' of '+T.quiz.length;$('thH').textContent=Q.q;$('thX').innerHTML='';
+ $('thq').innerHTML=ord.map(j=>`<button data-a="${j}" class="qa">${Q.a[j]}</button>`).join('');
+ $('thq').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||TH.lock)return;TH.lock=true;const ok=+b.dataset.a===Q.c;b.classList.add(ok?'good':'bad');if(!ok)$('thq').querySelector(`[data-a="${Q.c}"]`).classList.add('good');if(ok){TH.right++;pluck(64,.5)}else buzz();
+  setTimeout(()=>{TH.lock=false;TH.qi++;thQuiz()},ok?700:1500)}}
 
 drawPath();
 if(location.hash==='#tuner'){tab('tuner');}
