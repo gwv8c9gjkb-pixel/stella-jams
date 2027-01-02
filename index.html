@@ -307,6 +307,22 @@ body:has(#pa:not([hidden])) .appbar,body:has(#pa:not([hidden])) .bottomnav,body:
 .unlk{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#3a2600;background:var(--gold);border-radius:999px;padding:5px 14px;margin:6px 0 8px;animation:pop .5s}
 .unl h1{font-family:var(--disp);font-size:36px;font-weight:700;margin:0 0 4px}.unl p{color:var(--dim);margin:0 0 10px}
 .unlgoal{font-size:14px;font-weight:700;margin:0 0 16px;color:var(--teal)}
+/* goggles + takeoff */
+.mascot .gog{transform-box:view-box;transform-origin:60px 31px}
+.mascot.fly .gog{animation:gogdown 1.9s cubic-bezier(.5,0,.3,1.3) both}
+@keyframes gogdown{0%{transform:translateY(0)}22%{transform:translateY(-5px) scale(1.04)}45%,78%{transform:translateY(22px) scale(.9)}100%{transform:translateY(0)}}
+.mascot.fly .body{animation:flybob 1.9s ease-in-out both}
+@keyframes flybob{45%{transform:translateY(-6px) rotate(-6deg)}62%{transform:translateY(-10px) rotate(6deg)}78%{transform:translateY(-6px) rotate(-3deg)}}
+.heroMascot{cursor:pointer}
+.tko{position:fixed;inset:0;z-index:88;display:grid;place-items:center;background:radial-gradient(600px 420px at 50% 40%,#3b6fd0,transparent 70%),linear-gradient(#5aa6ff,#1d2b6a 60%,#140a1d);animation:fade .2s;overflow:hidden}
+.tko::before,.tko::after{content:"☁️";position:absolute;font-size:70px;opacity:.55;animation:cloud 2.4s linear infinite}.tko::before{top:14%;left:-20%}.tko::after{top:62%;left:-30%;font-size:90px;animation-duration:3.1s}
+@keyframes cloud{to{transform:translateX(160vw)}}
+.tkoin{text-align:center;position:relative;z-index:1}.tkoM{width:200px;height:200px;margin:0 auto}
+.tkoT{font-family:var(--disp);font-size:32px;font-weight:700;color:#fff;text-shadow:0 4px 18px #0006}
+.tkoC{font-family:var(--disp);font-size:92px;font-weight:700;color:var(--gold);height:110px;line-height:110px;text-shadow:0 6px 20px #0008}.tkoC.pop2{animation:pop .35s}
+.tkoHint{font-size:12px;color:#ffffffaa;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.tkoP{position:absolute;left:-15%;top:30%;font-size:60px;opacity:0}.tkoP.zoom{animation:zoomp .9s ease-in both}
+@keyframes zoomp{0%{opacity:1;transform:translate(0,40px) rotate(10deg)}100%{opacity:1;transform:translate(130vw,-120px) rotate(-10deg)}}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
 /* mascot animation */
 .mascot svg{width:100%;height:100%;overflow:visible}
@@ -600,6 +616,7 @@ body:has(#pa:not([hidden])) .appbar,body:has(#pa:not([hidden])) .bottomnav,body:
   <button class="cta" id="onbGo">Let's go</button>
  </div>
 </div>
+<div class="tko" id="tko" hidden><div class="tkoin"><div class="tkoM" id="tkoM"></div><div class="tkoT" id="tkoT">Goggles on!</div><div class="tkoC" id="tkoC"></div><div class="tkoHint">tap to skip</div></div><div class="tkoP" id="tkoP">✈️</div></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div class="toast" id="toast"></div>
 <div class="flash" id="flash"></div>
@@ -873,7 +890,7 @@ function openGame(kind,dv){if(dv===true)dv='practice';if(dv===false||dv==null)dv
  $('aTitle').textContent=GM[kind][0]+(practice?' · practice':'');$('earbox').hidden=true;G.tap=null;G.heard=null;
  $('aLvlL').textContent=kind==='tone'?'key':'level';
  $('arc').scrollIntoView({behavior:'smooth',block:'start'});
- GM[kind][1]();hud()}
+ takeoff(()=>{if(G&&G.kind===kind&&!G.over){GM[kind][1]();hud()}},practice)}
 function gameTimeout(fn,ms){const t=setTimeout(fn,ms);G.timers.push(t);return t}
 function closeGame(){if(!G)return;G.over=true;G.timers.forEach(clearTimeout);cancelAnimationFrame(G.raf);micStop();G=null;$('arc').hidden=true;tab(curTab)}
 $('aquit').onclick=closeGame;
@@ -1293,6 +1310,7 @@ function renderHome(){const d=daily();setTimeout(renderAim);PLAN=planItems();con
   {n:'Chapter 4',t:'Play real songs',c:'#ff8a3c',v:Object.keys(D.songs||{}).length,m:SONGS.length,go:()=>tab('play')}];
  $('journey').innerHTML=J.map((j,i)=>{const pct=Math.min(1,j.v/j.m);return `<button class="jc" data-ji="${i}" style="--jc:${j.c}"><span><span class="jn">${j.n}</span><b style="display:block">${j.t}</b></span>${ring(pct,j.c)}<span><span class="jp">${Math.min(j.v,j.m)} of ${j.m}</span><span class="jbar" style="display:block"><i style="width:${pct*100}%"></i></span></span></button>`}).join('');
  $('journey').onclick=e=>{const b=e.target.closest('[data-ji]');if(b)J[+b.dataset.ji].go()};chrome()}
+$('heroMascot').onclick=()=>{fly($('heroMascot'));actx();pluck(64,.5);setTimeout(()=>pluck(71,.5),160);setTimeout(()=>pluck(76,.5),320);$('heroTip').textContent=FUNLINES[Math.floor(Math.random()*FUNLINES.length)];talk()};
 $('plan').onclick=e=>{const b=e.target.closest('[data-pi]');if(b)PLAN[+b.dataset.pi].go()};
 function ring(p,c){const r=16,C=2*Math.PI*r;return `<svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="${r}" fill="none" stroke="#ffffff14" stroke-width="5"/><circle cx="20" cy="20" r="${r}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 20 20)"/><text x="20" y="24" text-anchor="middle" font-size="11" font-weight="800" fill="#fbf3ff">${Math.round(p*100)}</text></svg>`}
 function heroTip(n){if(n===3)return "Today's flight plan is done! Free play time: try a new game or jam with the band.";
@@ -1355,7 +1373,7 @@ let MSN=0;function mascotSVG(mini){const u='m'+(++MSN);return `<svg viewBox="${m
  <path class="mouth" d="M53 71q7 5.5 14 0q-7 2.4-14 0z" fill="#c45b67"/>
  <!-- goggles strap + vintage aviator goggles -->
  <path d="M33 40q27-17 54 0l-1.5 5.5q-25.5-14-51 0z" fill="#3b2a22"/>
- <g class="goggles" transform="translate(60 31) scale(1.13) translate(-60 -31)">
+ <g class="gog"><g class="goggles" transform="translate(60 31) scale(1.13) translate(-60 -31)">
   <g transform="rotate(-14 47 31)">
    <ellipse cx="47" cy="31" rx="12.5" ry="10" fill="#4a3026"/>
    <ellipse cx="47" cy="31" rx="12.5" ry="10" fill="none" stroke="#2e1c15" stroke-width="1"/>
@@ -1376,12 +1394,18 @@ let MSN=0;function mascotSVG(mini){const u='m'+(++MSN);return `<svg viewBox="${m
   </g>
   <path d="M57.5 33q2.5-3.2 5 0" stroke="#4a3026" stroke-width="3.6" fill="none" stroke-linecap="round"/>
   <path d="M57.5 33q2.5-3.2 5 0" stroke="#b9743f" stroke-width="1.2" fill="none" stroke-linecap="round"/>
- </g>
+ </g></g>
 </g>
 </g></svg>
 `}
 function putMascots(){for(const id of ['barMascot','heroMascot','meMascot','onbMascot']){const e=$(id);if(e){e.classList.add('mascot');e.innerHTML=mascotSVG(id==='barMascot')}}}
-function cheer(){for(const id of ['heroMascot','meMascot','barMascot']){const e=$(id);if(!e)continue;e.classList.remove('cheer');void e.offsetWidth;e.classList.add('cheer')}}
+function fly(el){if(!el)return;el.classList.remove('fly');void el.offsetWidth;el.classList.add('fly');clearTimeout(el._ft);el._ft=setTimeout(()=>el.classList.remove('fly'),2000)}
+const TAKEOFF=['Goggles on!','Cleared for takeoff!','Wheels up!','Full throttle!','Prop spinning!','Let\'s fly!'];
+function takeoff(go,quick){const o=$('tko');o.hidden=false;$('tkoT').textContent=TAKEOFF[Math.floor(Math.random()*TAKEOFF.length)];$('tkoC').textContent='';const m=$('tkoM');m.classList.add('mascot');m.innerHTML=mascotSVG();fly(m);
+ let n=quick?0:3,done=false;const fin=()=>{if(done)return;done=true;clearInterval(t);o.hidden=true;go()};o.onclick=fin;
+ const t=setInterval(()=>{if(n>0){$('tkoC').textContent=n;$('tkoC').classList.remove('pop2');void $('tkoC').offsetWidth;$('tkoC').classList.add('pop2');click(n===1)}else if(n===0){$('tkoC').textContent='✈️ Go!';$('tkoP').classList.remove('zoom');void $('tkoP').offsetWidth;$('tkoP').classList.add('zoom')}else fin();n--},quick?450:520)}
+const FUNLINES=['Zoom! 🛩️','Goggles down, focus up!','Did somebody say solo?','Roger that, co-pilot!','Adjusting altitude…','Pilot and guitar ready!','Loop-de-loop!'];
+function cheer(){for(const id of ['heroMascot','meMascot','barMascot']){const e=$(id);if(!e)continue;e.classList.remove('cheer');void e.offsetWidth;e.classList.add('cheer');fly(e)}}
 function talk(){const e=$('heroMascot');e.classList.remove('talk');void e.offsetWidth;e.classList.add('talk')}
 // ---- end-of-round coach
 const GTIPS={rush:'Use the dots: 3, 5, 7, 9 and 12 are your landmarks on every string.',tone:'Say the key\'s notes to yourself before tapping. Two of them are sharps or flats in most keys.',jump:'Fifth = one string up, two frets up. Octave = two strings up, two frets up.',build:'Find the root first, then the 3rd is 3 or 4 frets up on the same string.',snake:'Pentatonic boxes are two notes per string. Say them out loud as you climb.',ear:'Hum the two notes. Big jumps are 5ths and octaves, small ones are 2nds and 3rds.',echo:'Listen for whether each note goes up or down. That\'s half the battle.'};
@@ -1457,7 +1481,7 @@ function renderSongs(){$('songList').innerHTML=SONGS.map((s2,i)=>`<div class="lv
 // ================= v3 additions =================
 // ---- unlock screen
 function showUnlock(i){const L=LEVELS[i];if(!L)return;$('unlT').textContent=L.t;$('unlD').textContent=L.d;const pr=passReq();$('unlG').textContent='Goal for this level: '+Math.round(pr[0]*100)+'% right, about '+(pr[1]/1000)+'s a note';
- $('unlM').classList.add('mascot');$('unlM').innerHTML=mascotSVG();$('unl').hidden=false;setTimeout(()=>{$('unlM').classList.remove('cheer');void $('unlM').offsetWidth;$('unlM').classList.add('cheer');confetti()},120);
+ $('unlM').classList.add('mascot');$('unlM').innerHTML=mascotSVG();$('unl').hidden=false;setTimeout(()=>{$('unlM').classList.remove('cheer');void $('unlM').offsetWidth;$('unlM').classList.add('cheer');fly($('unlM'));confetti()},120);
  $('unlGo').onclick=()=>{$('unl').hidden=true;if(S)quit();openLesson(i)};$('unlLater').onclick=()=>{$('unl').hidden=true}}
 // ---- where to aim today
 function miniNeck(spots){const X=f=>f===0?16:30+(f-.5)*24,Y=s=>12+s*14;let g='';
