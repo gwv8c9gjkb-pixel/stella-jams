@@ -1353,16 +1353,31 @@ let MSN=0;function mascotSVG(mini){const u='m'+(++MSN);return `<svg viewBox="${m
  <ellipse cx="44" cy="66" rx="5" ry="2.8" fill="#f28c8c" opacity=".35"/><ellipse cx="76" cy="66" rx="5" ry="2.8" fill="#f28c8c" opacity=".35"/>
  <!-- mouth -->
  <path class="mouth" d="M53 71q7 5.5 14 0q-7 2.4-14 0z" fill="#c45b67"/>
- <!-- goggles strap + goggles -->
- <path d="M35 38q25-14 50 0l-1 5q-24-12-48 0z" fill="#3b2a22"/>
- <g class="goggles">
-  <path d="M40 38q-6-14 6-17q10-1 12 10q1 6-8 8q-7 2-10-1z" fill="url(#cu${u})"/>
-  <path d="M43 35q-3-10 4-11.5q7-.5 8.5 7q.5 4-5 5.5q-5 1-7.5-1z" fill="url(#gl${u})"/>
-  <path d="M80 38q6-14-6-17q-10-1-12 10q-1 6 8 8q7 2 10-1z" fill="url(#cu${u})"/>
-  <path d="M77 35q3-10-4-11.5q-7-.5-8.5 7q-.5 4 5 5.5q5 1 7.5-1z" fill="url(#gl${u})"/>
-  <path d="M57 30q3-3 6 0" stroke="#3b2a22" stroke-width="3.2" fill="none"/>
-  <path class="glint" d="M45.5 27.5l4 4M68 26l3.5 3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+ <!-- goggles strap + vintage aviator goggles -->
+ <path d="M33 40q27-17 54 0l-1.5 5.5q-25.5-14-51 0z" fill="#3b2a22"/>
+ <g class="goggles" transform="translate(60 31) scale(1.13) translate(-60 -31)">
+  <g transform="rotate(-14 47 31)">
+   <ellipse cx="47" cy="31" rx="12.5" ry="10" fill="#4a3026"/>
+   <ellipse cx="47" cy="31" rx="12.5" ry="10" fill="none" stroke="#2e1c15" stroke-width="1"/>
+   <path d="M35.5 31a11.5 9 0 0 1 23 0" fill="none" stroke="#6b4636" stroke-width="1.2" stroke-dasharray="1.6 1.6"/>
+   <ellipse cx="47" cy="31" rx="9.2" ry="7.6" fill="url(#cu${u})"/>
+   <ellipse cx="47" cy="31" rx="7.2" ry="5.9" fill="url(#gl${u})"/>
+   <g fill="#f2c08e"><circle cx="38.6" cy="31" r=".8"/><circle cx="55.4" cy="31" r=".8"/><circle cx="47" cy="23.9" r=".8"/><circle cx="47" cy="38.1" r=".8"/><circle cx="41" cy="25.8" r=".7"/><circle cx="53" cy="25.8" r=".7"/><circle cx="41" cy="36.2" r=".7"/><circle cx="53" cy="36.2" r=".7"/></g>
+   <path class="glint" d="M42.5 28.6q2.2-2.6 5.4-2.8" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>
+  </g>
+  <g transform="rotate(14 73 31)">
+   <ellipse cx="73" cy="31" rx="12.5" ry="10" fill="#4a3026"/>
+   <ellipse cx="73" cy="31" rx="12.5" ry="10" fill="none" stroke="#2e1c15" stroke-width="1"/>
+   <path d="M61.5 31a11.5 9 0 0 1 23 0" fill="none" stroke="#6b4636" stroke-width="1.2" stroke-dasharray="1.6 1.6"/>
+   <ellipse cx="73" cy="31" rx="9.2" ry="7.6" fill="url(#cu${u})"/>
+   <ellipse cx="73" cy="31" rx="7.2" ry="5.9" fill="url(#gl${u})"/>
+   <g fill="#f2c08e"><circle cx="64.6" cy="31" r=".8"/><circle cx="81.4" cy="31" r=".8"/><circle cx="73" cy="23.9" r=".8"/><circle cx="73" cy="38.1" r=".8"/><circle cx="67" cy="25.8" r=".7"/><circle cx="79" cy="25.8" r=".7"/><circle cx="67" cy="36.2" r=".7"/><circle cx="79" cy="36.2" r=".7"/></g>
+   <path class="glint" d="M68.5 28.6q2.2-2.6 5.4-2.8" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/>
+  </g>
+  <path d="M57.5 33q2.5-3.2 5 0" stroke="#4a3026" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+  <path d="M57.5 33q2.5-3.2 5 0" stroke="#b9743f" stroke-width="1.2" fill="none" stroke-linecap="round"/>
  </g>
+</g>
 </g></svg>
 `}
 function putMascots(){for(const id of ['barMascot','heroMascot','meMascot','onbMascot']){const e=$(id);if(e){e.classList.add('mascot');e.innerHTML=mascotSVG(id==='barMascot')}}}
