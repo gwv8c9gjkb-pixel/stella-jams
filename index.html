@@ -291,6 +291,22 @@ body:has(#play:not([hidden])),body:has(#learn:not([hidden])),body:has(#thx:not([
 .exp button.on small{color:#062a26}
 #aend,#lvlmsg,#sgEnd{text-align:center}
 .endcoach{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;text-align:left;margin:0 0 12px}.endm{width:64px;height:64px}.endcoach .bubble p{margin:0}
+/* aim card */
+.aim{margin-top:10px;display:grid;gap:8px;background:linear-gradient(135deg,#3a1030,#2a1a4a)}
+.aim .ah{display:flex;justify-content:space-between;align-items:center}.aim .ah b{font-family:var(--disp);font-size:18px;font-weight:600}.aim .ah span{font-size:12px;font-weight:800;color:#ff8aa0;background:#ff5d7a22;border-radius:999px;padding:3px 10px}
+.aim svg{width:100%;height:auto;display:block}
+.aim button{min-height:46px;background:#ff5d7a;color:#2a0b12;border:0;font-weight:800}
+.cmp{display:inline-block;margin:0 0 10px;padding:6px 12px;border-radius:999px;font-weight:800;font-size:14px;background:#5cf08a22;color:#8ff5b0}.cmp.down{background:#ffffff12;color:var(--dim)}
+.bigcard.pa{background:linear-gradient(135deg,#ffc65c,#ff5d7a)}
+.beats{display:flex;justify-content:center;gap:10px;margin:0 0 10px}.beats i{width:16px;height:16px;border-radius:50%;background:#ffffff1f;transition:all .08s}.beats i.on{background:var(--gold);transform:scale(1.3);box-shadow:0 0 12px var(--gold)}.beats i.one.on{background:var(--hot);box-shadow:0 0 12px var(--hot)}
+#pa{background:transparent;border:0;box-shadow:none;padding:calc(env(safe-area-inset-top) + 10px) 0 0}
+#pa>.row:first-child{font-family:var(--disp);font-size:20px}#paquit{border-radius:999px;background:#ffffff14}
+body:has(#pa:not([hidden])) .appbar,body:has(#pa:not([hidden])) .bottomnav,body:has(#unl:not([hidden])) .bottomnav{display:none}
+.unl{position:fixed;inset:0;z-index:85;border:0;border-radius:0;display:grid;place-items:center;padding:24px;background:radial-gradient(700px 500px at 50% 20%,#5a2a8a,transparent 70%),#140a1df5;animation:fade .3s}
+.unlin{max-width:400px;width:100%;text-align:center}.unlm{width:180px;height:180px;margin:0 auto}
+.unlk{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#3a2600;background:var(--gold);border-radius:999px;padding:5px 14px;margin:6px 0 8px;animation:pop .5s}
+.unl h1{font-family:var(--disp);font-size:36px;font-weight:700;margin:0 0 4px}.unl p{color:var(--dim);margin:0 0 10px}
+.unlgoal{font-size:14px;font-weight:700;margin:0 0 16px;color:var(--teal)}
 #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:90}
 /* mascot animation */
 .mascot svg{width:100%;height:100%;overflow:visible}
@@ -334,6 +350,7 @@ body:has(#play:not([hidden])),body:has(#learn:not([hidden])),body:has(#thx:not([
  </section>
  <div class="sechead"><h2>Today's plan</h2><span id="planCount">0 of 3</span></div>
  <div class="plan" id="plan"></div>
+ <div id="aim"></div>
  <div class="sechead"><h2>Your journey</h2></div>
  <div class="journey" id="journey"></div>
  <div class="sechead"><h2>Quick tools</h2></div>
@@ -430,6 +447,7 @@ body:has(#play:not([hidden])),body:has(#learn:not([hidden])),body:has(#thx:not([
 <!-- PLAY -->
 <div id="t-play" class="view" hidden>
  <div class="pagehead play"><h1>Play</h1><p>Put it all together: real songs, real chords, a real band.</p></div>
+ <button class="bigcard pa" id="openPa"><span class="bic">🎯</span><span><b>Play Along</b><small>Hit the right note over the band's chords</small></span><span class="go">›</span></button>
  <a class="bigcard jam" href="jam.html"><span class="bic">🥁</span><span><b>Jam with the band</b><small>Drums, bass and keys follow your strumming</small></span><span class="go">›</span></a>
  <a class="bigcard songm" href="http://100.123.145.82:8765/"><span class="bic">🎧</span><span><b>Song mode</b><small>Real recordings split into parts · needs Tailscale</small></span><span class="go">›</span></a>
  <button class="bigcard ws" id="openWs"><span class="bic">🎸</span><span><b>Chord Workshop</b><small>50 chords, a chord finder and progressions</small></span><span class="go">›</span></button>
@@ -443,6 +461,8 @@ body:has(#play:not([hidden])),body:has(#learn:not([hidden])),body:has(#thx:not([
  <div id="wsLib">
   <div class="chips" id="wsTypes"></div>
   <div class="prompt" style="margin:4px 0"><div class="big" id="wsName" style="font-size:40px">C</div><div class="small" id="wsNotes"></div></div>
+  <div class="row" style="justify-content:center;margin-bottom:8px"><div class="seg" id="wsLab"><button data-l="n" class="on">Notes</button><button data-l="r">Roles</button><button data-l="f">Fingers</button></div></div>
+  <p class="hint" id="wsLabHint" style="text-align:center;margin:-2px 0 8px"></p>
   <div class="fbwrap"><div class="fbbox"><div class="fb" id="wsfb"></div></div><div class="inl" id="wsinl"></div></div>
   <div class="row" style="justify-content:center;margin:8px 0"><button id="wsStrum" style="background:var(--gold);color:#3a2600;border-color:var(--gold)">↓ Strum</button><button id="wsPick">Pick each string</button></div>
   <div class="wsgrid" id="wsChords"></div>
@@ -462,6 +482,33 @@ body:has(#play:not([hidden])),body:has(#learn:not([hidden])),body:has(#thx:not([
    <select id="pgPat" aria-label="Strum pattern"><option value="D-D-D-D-">Down on the beat</option><option value="D-DU-UDU" selected>Campfire strum</option><option value="DUDUDUDU">Eighth notes</option><option value="D-------">One strum per bar</option></select></div>
   <div class="row" style="justify-content:center;margin-top:8px"><button id="pgPlay" style="background:var(--hot);border-color:var(--hot);color:#2a0b0b;min-width:140px">▶ Play</button><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="pgMute" style="width:20px;height:20px"> Click only (I'll strum)</label></div>
  </div>
+</section>
+
+<section id="pa" hidden>
+ <div class="row" style="justify-content:space-between"><b>Play Along</b><button id="paquit" style="min-height:36px">Done</button></div>
+ <div id="paSetup">
+  <p class="hint" style="margin:4px 0 10px">The band plays chords. Each bar, play the target note that fits the chord. It's the first step to soloing.</p>
+  <h2 style="margin:10px 2px 6px">Progression</h2><div class="chips big" id="paProg" style="justify-content:flex-start"></div>
+  <h2 style="margin:12px 2px 6px">Target</h2><div class="seg" id="paTgt" style="flex-wrap:wrap"><button data-t="r">Roots</button><button data-t="5">5ths</button><button data-t="3">3rds</button><button data-t="any">Any chord note</button></div>
+  <p class="hint" id="paTgtHint"></p>
+  <div class="row" style="margin:10px 0"><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" id="paSpots" style="width:20px;height:20px"> Show where the target notes are</label></div>
+  <div class="row"><label class="row" style="gap:6px;font-size:14px;font-weight:700">Tempo <input type="range" id="paBpm" min="50" max="130" value="80" style="width:140px"> <span id="paBpmV">80</span></label></div>
+  <div class="row" style="justify-content:center;margin-top:10px"><div class="seg" id="paInp"><button data-i="tap">Tap</button><button data-i="mic">Play (mic)</button><button data-i="midi">Jammy</button></div></div>
+  <button class="cta" id="paGo" style="margin-top:14px">▶ Start the band</button>
+ </div>
+ <div id="paRun" hidden>
+  <div class="ahud"><div><b id="paHits">0</b><span>hits</span></div><div><b id="paStreak">0</b><span>in a row</span></div><div><b id="paBar">1</b><span>bar</span></div></div>
+  <div class="prompt" style="margin:6px 0"><div class="small" id="paNext">&nbsp;</div><div class="big" id="paChord" style="font-size:50px">–</div><div class="small" id="paAsk" style="font-size:17px;color:var(--gold)">&nbsp;</div></div>
+  <div class="beats" id="paBeats"><i></i><i></i><i></i><i></i></div>
+  <div class="fbwrap"><div class="fbbox"><div class="fb" id="pafb"></div></div><div class="inl" id="painl"></div></div>
+  <button id="paStop" style="width:100%;margin-top:10px">■ Stop</button>
+ </div>
+ <div id="paEnd" class="lvlmsg" hidden></div>
+</section>
+
+<section id="unl" class="unl" hidden>
+ <div class="unlin"><div class="unlm" id="unlM"></div><div class="unlk">Level unlocked!</div><h1 id="unlT">Low E string</h1><p id="unlD"></p><div class="unlgoal" id="unlG"></div>
+ <button class="cta" id="unlGo">Start the lesson ▶</button><button id="unlLater" style="width:100%;margin-top:8px;background:transparent">Later</button></div>
 </section>
 
 <section id="song" hidden>
@@ -670,13 +717,16 @@ function stats(){$('sAcc').textContent=S.i?Math.round(S.right/S.i*100)+'%':'–'
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,med=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)]||0};
 function finish(){const acc=S.right/S.count,sp=med(S.times);$('prog').style.width='100%';clearMarks(fb);$('names').hidden=true;
  $('pSmall').textContent='Session done';$('pBig').textContent=Math.round(acc*100)+'%';$('pHelp').textContent=S.times.length?'typical answer '+(sp/1000).toFixed(1)+'s':'';
- let msg='';if(S.level!=null){const L=S.level,b=D.best[L]||{};if(!b.acc||acc>b.acc||(acc===b.acc&&sp<b.ms))D.best[L]={acc,ms:sp};
+ let msg='';const ckey=S.hints?null:(S.level!=null?'L'+S.level:S.title);D.lastS=D.lastS||{};let cmp='';
+ if(ckey&&S.times.length){const pv=D.lastS[ckey];if(pv){const dt=(pv.ms-sp)/1000,da=Math.round((acc-pv.acc)*100),up=dt>=.1||da>0,parts=[];if(Math.abs(dt)>=.1)parts.push(Math.abs(dt).toFixed(1)+'s '+(dt>0?'quicker':'slower'));if(da)parts.push((da>0?'+':'')+da+'% accuracy');
+  cmp=parts.length?`<div class="cmp ${up?'':'down'}">${up?'▲ ':''}${parts.join(' · ')} vs last time</div>`:'<div class="cmp down">Same as last time. Steady!</div>'}D.lastS[ckey]={acc,ms:sp};save()}
+ if(S.level!=null){const L=S.level,b=D.best[L]||{};if(!b.acc||acc>b.acc||(acc===b.acc&&sp<b.ms))D.best[L]={acc,ms:sp};
   const PR=passReq(),pass=acc>=PR[0]&&sp<=PR[1]&&S.times.length>0;
-  if(pass){addXP(100)}if(pass&&L===D.level&&D.level<LEVELS.length-1){D.level++;S.unlocked=D.level;setTimeout(()=>{confetti();cheer()},200);msg='Level unlocked: '+LEVELS[D.level].t+'!';toast('🎸 '+LEVELS[D.level].t+' unlocked')}
+  if(pass){addXP(100)}if(pass&&L===D.level&&D.level<LEVELS.length-1){D.level++;S.unlocked=D.level;setTimeout(()=>{confetti();cheer()},200);const ul=D.level;setTimeout(()=>showUnlock(ul),1100);msg='Level unlocked: '+LEVELS[D.level].t+'!';toast('🎸 '+LEVELS[D.level].t+' unlocked')}
   else if(pass)msg='Passed! Nice and quick.';
   else msg='To pass on '+DIFF[D.diff].n+': '+Math.round(PR[0]*100)+'% right and about '+(PR[1]/1000)+' seconds or faster. '+(acc<PR[0]?'Accuracy first, speed comes next.':'Right notes, now a little quicker.');save()}
  if(S.hints)msg='Practice done. Ready for the real test? No hints this time.';addXP(S.right*2);markDaily('learn');
- $('lvlmsg').innerHTML=coachBox(S.hints?'Hints are training wheels. Take the test when the gold glow stops surprising you.':(acc>=.9?'Great accuracy! Saying each note out loud makes it stick even faster.':'Slow and right beats fast and wrong. Speed comes on its own.'))+msg+'<div class="row" style="justify-content:center;margin-top:10px">'+(S.hints?'<button id="totest" style="background:var(--hot);border-color:var(--hot);color:#2a0b0b">Take the test</button>':'')+(S.unlocked!=null?'<button id="nextL" style="background:var(--teal);color:#062a26;border-color:var(--teal)">Next lesson ▶</button>':S.level!=null?'<button id="relearn">Review lesson</button>':'')+'<button id="again">Go again</button><button id="back2">Back</button></div>';
+ $('lvlmsg').innerHTML=coachBox(S.hints?'Hints are training wheels. Take the test when the gold glow stops surprising you.':(acc>=.9?'Great accuracy! Saying each note out loud makes it stick even faster.':'Slow and right beats fast and wrong. Speed comes on its own.'))+cmp+msg+'<div class="row" style="justify-content:center;margin-top:10px">'+(S.hints?'<button id="totest" style="background:var(--hot);border-color:var(--hot);color:#2a0b0b">Take the test</button>':'')+(S.unlocked!=null?'<button id="nextL" style="background:var(--teal);color:#062a26;border-color:var(--teal)">Next lesson ▶</button>':S.level!=null?'<button id="relearn">Review lesson</button>':'')+'<button id="again">Go again</button><button id="back2">Back</button></div>';
  const lo=S.hints?S.lessonOf:S.level;if($('totest'))$('totest').onclick=()=>{quit();testLevel(lo)};if($('relearn'))$('relearn').onclick=()=>{quit();openLesson(lo)};if($('nextL')){const nl=S.unlocked;$('nextL').onclick=()=>{quit();openLesson(nl)}}
  $('again').onclick=()=>startSession({...S});$('back2').onclick=quit;micStop();S.q=null}
 function quit(){micStop();S=null;$('play').hidden=true;tab(curTab)}
@@ -714,7 +764,7 @@ function testLevel(i){const L=LEVELS[i];startSession({title:'Test '+(i+1)+' · '
 
 // ---------- path screen ----------
 function drawPath(){if(typeof drawTheory==='function'&&$('theory'))setTimeout(drawTheory);$('levels').innerHTML=LEVELS.map((L,i)=>{const b=D.best[i],st=i<D.level?'done':i===D.level?'cur':'locked';
-  return `<div class="lvl ${st}"><div class="n">${i<D.level?'✓':i+1}</div><div><b>${L.t}</b><small>${L.d}${b?` · best ${Math.round(b.acc*100)}%, ${(b.ms/1000).toFixed(1)}s`:''}</small></div>${i<=D.level?`<div class="btns"><button data-learn="${i}" class="${D.learned[i]?'':'pri'}">Learn</button>${D.learned[i]||i<D.level?`<button data-l="${i}" class="${i===D.level?'pri':''}">Test</button>`:''}</div>`:'<span style="color:var(--dim)">🔒</span>'}</div>`}).join('');
+  return `<div class="lvl ${st}"><div class="n">${i<D.level?'✓':i+1}</div><div><b>${L.t}</b><small>${L.d}${b?` · best ${Math.round(b.acc*100)}%, ${(b.ms/1000).toFixed(1)}s`:''}${i===D.level?` · <span style="color:var(--teal);font-weight:800">goal ${Math.round(passReq()[0]*100)}% in ${passReq()[1]/1000}s</span>`:''}</small></div>${i<=D.level?`<div class="btns"><button data-learn="${i}" class="${D.learned[i]?'':'pri'}">Learn</button>${D.learned[i]||i<D.level?`<button data-l="${i}" class="${i===D.level?'pri':''}">Test</button>`:''}</div>`:'<span style="color:var(--dim)">🔒</span>'}</div>`}).join('');
  coach()}
 $('levels').onclick=e=>{const a=e.target.closest('[data-learn]');if(a)return openLesson(+a.dataset.learn);const b=e.target.closest('[data-l]');if(!b)return;testLevel(+b.dataset.l)};
 function weakList(){const out=[];for(let s=0;s<6;s++)for(let f=0;f<=12;f++){const sc=score(s,f);if(sc!==null&&sc<.75)out.push([s,f,sc])}return out.sort((a,b)=>a[2]-b[2])}
@@ -809,7 +859,7 @@ $('tGo').onclick=()=>tunerOn?tunerStop():tunerStart();
 
 // ================= ARCADE =================
 let G=null;const afb=$('afb');
-function noteIn(m){if(SG&&SG.playing)return sgInput(m,false);if(G&&G.heard)G.heard(m);else heardNote(m)}
+function noteIn(m){if(typeof PA!=='undefined'&&PA&&PA.running)return paIn(m,null);if(SG&&SG.playing)return sgInput(m,false);if(G&&G.heard)G.heard(m);else heardNote(m)}
 D.arcade=D.arcade||{};
 board(afb,$('ainl'),(s,f)=>{if(G&&G.tap)G.tap(s,f)});
 function flash(t,col){const e=$('flash');e.textContent=t;e.style.setProperty('--g',col||'#ff4fd8');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
@@ -1109,7 +1159,7 @@ const shp=str=>[...str].map(c=>c==='x'?-1:+c);
 const CTYPES=['All','Major','Minor','7th','Minor 7','Major 7','Sus','Power','Other'];
 const wsfb=$('wsfb'),cffb=$('cffb'),pgfb=$('pgfb');board(wsfb,$('wsinl'),(s,f)=>pluck(midiAt(s,f),.6));
 let wsType='All',wsCur=CLIB[0],cf=[null,null,null,null,null,null]; // cf index 0=low E
-function showShape(el,frets,rootPc){clearMarks(el);frets.forEach((f,i)=>{const s=5-i;if(f<0){mark(el,s,0,'mute','✕');return}const p2=pc(OPEN[s]+f);mark(el,s,f,p2===rootPc?'root':'mark',NAMES[p2])})}
+function showShape(el,frets,rootPc){clearMarks(el);const fg=labMode==='f'?fingersOf(frets):null;frets.forEach((f,i)=>{const s=5-i;if(f<0){mark(el,s,0,'mute','✕');return}const p2=pc(OPEN[s]+f);const lab=labMode==='r'&&rootPc!=null?ROLE[(p2-rootPc+12)%12]:labMode==='f'?(f===0?'○':String(fg[i]||'')):NAMES[p2];mark(el,s,f,p2===rootPc?'root':'mark',lab)})}
 const rootOf=n=>{const b=n.replace('♯','#').match(/^[A-G]#?/)[0];return ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].indexOf(b)};
 function shapeNotes(fr){return fr.map((f,i)=>f<0?null:OPEN[5-i]+f).filter(x=>x!=null)}
 function strumShape(fr,v=.6,up){const ns=shapeNotes(fr);(up?ns.slice().reverse():ns).forEach((m,j)=>setTimeout(()=>pluck(m,v),j*(up?14:22)))}
@@ -1234,7 +1284,7 @@ function planItems(){const GK=['rush','tone','jump','ear','build','snake','echo'
   {k:'learn',kk:'Learn',ic:'📖',t:learn.t,s:learn.s,s1:'#20a39a',s2:'#2a5fa0',go:learn.go},
   {k:'play',kk:'Play',ic:'🎶',t:play.t,s:play.s,s1:'#ff8a3c',s2:'#ff5d7a',go:play.go}]}
 let PLAN=[];
-function renderHome(){const d=daily();PLAN=planItems();const n=PLAN.filter(x=>d[x.k]).length;$('planCount').textContent=n+' of 3 done';
+function renderHome(){const d=daily();setTimeout(renderAim);PLAN=planItems();const n=PLAN.filter(x=>d[x.k]).length;$('planCount').textContent=n+' of 3 done';
  $('plan').innerHTML=PLAN.map((x,i)=>`<button class="step ${d[x.k]?'done':''}" data-pi="${i}" style="--s1:${x.s1};--s2:${x.s2}"><span class="sic">${x.ic}</span><span><span class="sk">${i+1} · ${x.kk}</span><b>${x.t}</b><small>${x.s}</small></span><span class="st">${d[x.k]?'✓':''}</span></button>`).join('')+(n===3?'<div class="plandone">All done today! Come back tomorrow to keep your 🔥 streak.</div>':'');
  const nm2=D.name||'there';$('hello').textContent=(n===3?'Cleared for takeoff, ':n?'Nice going, ':'Hi, ')+nm2+'!';$('heroTip').textContent=heroTip(n);
  const J=[{n:'Chapter 1',t:'Know the neck',c:'#3ec7b8',v:D.level,m:LEVELS.length-1,go:()=>tab('path')},
@@ -1250,16 +1300,16 @@ function heroTip(n){if(n===3)return "Today's flight plan is done! Free play time
  const tips=['Say the note name out loud as you play it. It sticks twice as fast.','The dots on the neck are landmarks: 3, 5, 7, 9 and the double dot at 12.','Fret 12 is the open string again, one octave up.','E to F and B to C are only one fret apart. Every other pair is two.','Short and often beats long and rare. Five minutes a day is plenty.','Stuck? Switch a game to Easy. Names show up and the clock slows down.'];
  return n?'Keep it rolling. Next up: '+(PLAN.find(x=>!daily()[x.k])||{t:''}).t+'.':tips[dayNum()%tips.length]}
 // ---- mascot: Captain Stella (aviator)
-function mascotSVG(mini){return `<svg viewBox="${mini?'24 12 72 72':'0 0 120 120'}" xmlns="http://www.w3.org/2000/svg"><defs>
-<linearGradient id="sj" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4a3c"/><stop offset="1" stop-color="#3f2a22"/></linearGradient>
-<radialGradient id="sk" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fbe6d6"/><stop offset="1" stop-color="#efcdb6"/></radialGradient>
-<linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b6478"/><stop offset=".5" stop-color="#20242e"/><stop offset="1" stop-color="#3a4052"/></linearGradient>
-<linearGradient id="cu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3a16b"/><stop offset=".5" stop-color="#a85f32"/><stop offset="1" stop-color="#d88d55"/></linearGradient></defs>
+let MSN=0;function mascotSVG(mini){const u='m'+(++MSN);return `<svg viewBox="${mini?'24 12 72 72':'0 0 120 120'}" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="sj${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b4a3c"/><stop offset="1" stop-color="#3f2a22"/></linearGradient>
+<radialGradient id="sk${u}" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#fbe6d6"/><stop offset="1" stop-color="#efcdb6"/></radialGradient>
+<linearGradient id="gl${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b6478"/><stop offset=".5" stop-color="#20242e"/><stop offset="1" stop-color="#3a4052"/></linearGradient>
+<linearGradient id="cu${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3a16b"/><stop offset=".5" stop-color="#a85f32"/><stop offset="1" stop-color="#d88d55"/></linearGradient></defs>
 <g class="body">
  <!-- back hair -->
  <path d="M30 52c-2-22 12-36 30-36s32 14 30 36c0 10-3 18-6 24l-48 0c-3-6-6-14-6-24z" fill="#33201a"/>
  <!-- jacket + shoulders -->
- <path d="M18 120c0-20 14-32 42-32s42 12 42 32z" fill="url(#sj)"/>
+ <path d="M18 120c0-20 14-32 42-32s42 12 42 32z" fill="url(#sj${u})"/>
  <path d="M42 90l-12 12 14 6 8-14zM78 90l12 12-14 6-8-14z" fill="#7a5645" stroke="#2e1d17" stroke-width="1"/>
  <!-- neck -->
  <path d="M51 78h18v12c-3 4-15 4-18 0z" fill="#ecc7ae"/>
@@ -1268,7 +1318,7 @@ function mascotSVG(mini){return `<svg viewBox="${mini?'24 12 72 72':'0 0 120 120
  <path d="M58 90l-5 24 7-4 3 6 2-26z" fill="#eadbc3"/>
  <circle cx="60" cy="91" r="4.2" fill="#f7ecdc"/>
  <!-- face -->
- <ellipse cx="60" cy="56" rx="24" ry="27" fill="url(#sk)"/>
+ <ellipse cx="60" cy="56" rx="24" ry="27" fill="url(#sk${u})"/>
  <!-- ears -->
  <ellipse cx="36" cy="58" rx="3.5" ry="5" fill="#ecc7ae"/><ellipse cx="84" cy="58" rx="3.5" ry="5" fill="#ecc7ae"/>
  <!-- side curls -->
@@ -1306,10 +1356,10 @@ function mascotSVG(mini){return `<svg viewBox="${mini?'24 12 72 72':'0 0 120 120
  <!-- goggles strap + goggles -->
  <path d="M35 38q25-14 50 0l-1 5q-24-12-48 0z" fill="#3b2a22"/>
  <g class="goggles">
-  <path d="M40 38q-6-14 6-17q10-1 12 10q1 6-8 8q-7 2-10-1z" fill="url(#cu)"/>
-  <path d="M43 35q-3-10 4-11.5q7-.5 8.5 7q.5 4-5 5.5q-5 1-7.5-1z" fill="url(#gl)"/>
-  <path d="M80 38q6-14-6-17q-10-1-12 10q-1 6 8 8q7 2 10-1z" fill="url(#cu)"/>
-  <path d="M77 35q3-10-4-11.5q-7-.5-8.5 7q-.5 4 5 5.5q5 1 7.5-1z" fill="url(#gl)"/>
+  <path d="M40 38q-6-14 6-17q10-1 12 10q1 6-8 8q-7 2-10-1z" fill="url(#cu${u})"/>
+  <path d="M43 35q-3-10 4-11.5q7-.5 8.5 7q.5 4-5 5.5q-5 1-7.5-1z" fill="url(#gl${u})"/>
+  <path d="M80 38q6-14-6-17q-10-1-12 10q-1 6 8 8q7 2 10-1z" fill="url(#cu${u})"/>
+  <path d="M77 35q3-10-4-11.5q-7-.5-8.5 7q-.5 4 5 5.5q5 1 7.5-1z" fill="url(#gl${u})"/>
   <path d="M57 30q3-3 6 0" stroke="#3b2a22" stroke-width="3.2" fill="none"/>
   <path class="glint" d="M45.5 27.5l4 4M68 26l3.5 3.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
  </g>
@@ -1361,7 +1411,7 @@ $('gameGrid').onclick=e=>{const b=e.target.closest('[data-game]');if(b)openSheet
 function drawStars(){for(const k of Object.keys(GM)){const a=D.arcade[k]||{},s=a.stars||0,e=$('st-'+k);if(e)e.textContent=s?'★'.repeat(s)+'☆'.repeat(3-s):''}}
 // ---- navigation
 let prevTab='home';
-function closeAll(){if(S)quit();if(LS)closeLesson();if(G)closeGame();if(TH)closeTheory();if(!$('ws').hidden)closeWs();if(SG)closeSong();closeSheet()}
+function closeAll(){if(PA||!$('pa').hidden){paStopRun();PA=null;$('pa').hidden=true}$('unl').hidden=true;if(S)quit();if(LS)closeLesson();if(G)closeGame();if(TH)closeTheory();if(!$('ws').hidden)closeWs();if(SG)closeSong();closeSheet()}
 function tab(t){if(t!=='tuner'&&curTab!=='tuner')prevTab=t;if(t==='tuner'&&curTab!=='tuner')prevTab=curTab;curTab=t;if(S)return;
  const nv=t==='practice'?'path':t;for(const b of $('bnav').children)b.classList.toggle('on',b.dataset.nav===nv);
  for(const x of TABS)$('t-'+x).hidden=x!==t;if(t==='path')drawPath();if(t==='stats'){drawHeat();drawBadges();drawSettings()}if(t==='games'){bestTxt();drawStars()}if(t==='home')renderHome();if(t==='play')renderSongs();
@@ -1389,10 +1439,72 @@ function onboarding(){let step=0,exp='new';$('onb').hidden=false;
 const SLV=['Easy','Easy','Easy','Medium','Medium','Medium','Hard','Hard'],SLC={Easy:'#5cf08a',Medium:'#4fc3ff',Hard:'#ff5d7a'};
 function renderSongs(){$('songList').innerHTML=SONGS.map((s2,i)=>`<div class="lvl"><div class="n" style="background:${D.songs&&D.songs[i]?'var(--teal)':'var(--line)'};color:${D.songs&&D.songs[i]?'#062a26':'var(--ink)'}">${D.songs&&D.songs[i]?'✓':'♪'}</div><div><b>${s2[0]}</b><small><span style="color:${SLC[SLV[i]]};font-weight:800">${SLV[i]}</span> · ${s2[1]}</small></div><div class="btns"><button data-song="${i}" class="pri">Play</button></div></div>`).join('')}
 
+// ================= v3 additions =================
+// ---- unlock screen
+function showUnlock(i){const L=LEVELS[i];if(!L)return;$('unlT').textContent=L.t;$('unlD').textContent=L.d;const pr=passReq();$('unlG').textContent='Goal for this level: '+Math.round(pr[0]*100)+'% right, about '+(pr[1]/1000)+'s a note';
+ $('unlM').classList.add('mascot');$('unlM').innerHTML=mascotSVG();$('unl').hidden=false;setTimeout(()=>{$('unlM').classList.remove('cheer');void $('unlM').offsetWidth;$('unlM').classList.add('cheer');confetti()},120);
+ $('unlGo').onclick=()=>{$('unl').hidden=true;if(S)quit();openLesson(i)};$('unlLater').onclick=()=>{$('unl').hidden=true}}
+// ---- where to aim today
+function miniNeck(spots){const X=f=>f===0?16:30+(f-.5)*24,Y=s=>12+s*14;let g='';
+ g+=`<rect x="30" y="6" width="288" height="82" rx="4" fill="#4a2e22"/>`;for(let f=1;f<=12;f++)g+=`<line x1="${30+f*24}" y1="6" x2="${30+f*24}" y2="88" stroke="#c9c2b8" stroke-width="1.5" opacity=".7"/>`;
+ g+=`<rect x="28" y="6" width="4" height="82" fill="#efe6d6"/>`;for(const f of [3,5,7,9])g+=`<circle cx="${X(f)}" cy="47" r="3" fill="#ffffff55"/>`;g+=`<circle cx="${X(12)}" cy="33" r="3" fill="#ffffff55"/><circle cx="${X(12)}" cy="61" r="3" fill="#ffffff55"/>`;
+ for(let s=0;s<6;s++)g+=`<line x1="10" y1="${Y(s)}" x2="318" y2="${Y(s)}" stroke="#e9dcc4" stroke-width="${1+s*.4}"/><text x="4" y="${Y(s)+4}" font-size="10" font-weight="800" fill="#ad9bc2">${SL[s]}</text>`;
+ for(const [s,f,n] of spots)g+=`<circle cx="${X(f)}" cy="${Y(s)}" r="11" fill="#ff5d7a" opacity=".35"><animate attributeName="r" values="9;14;9" dur="1.6s" repeatCount="indefinite"/></circle><circle cx="${X(f)}" cy="${Y(s)}" r="8.5" fill="#ff5d7a"/><text x="${X(f)}" y="${Y(s)+3.5}" font-size="9.5" font-weight="900" text-anchor="middle" fill="#2a0b12">${n}</text>`;
+ return `<svg viewBox="0 0 324 94" aria-label="Weak spots on the neck">${g}</svg>`}
+function renderAim(){const w=weakList().slice(0,3);if(!w.length){$('aim').innerHTML='';return}
+ $('aim').innerHTML=`<section class="aim"><div class="ah"><b>🎯 Where to aim today</b><span>${w.length} weak spot${w.length>1?'s':''}</span></div>${miniNeck(w.map(([s,f])=>[s,f,NAMES[pc(midiAt(s,f))].replace('♯','#')]))}<button id="aimGo">Drill them · 2 minutes</button></section>`;
+ $('aimGo').onclick=()=>$('daily').click()}
+// ---- chord labels: notes / roles / fingers
+const ROLE={0:'R',1:'♭2',2:'2',3:'♭3',4:'3',5:'4',6:'♭5',7:'5',8:'♯5',9:'6',10:'♭7',11:'7'};let labMode='n';
+function fingersOf(fr){const ns=fr.map((f,i)=>({f,i})).filter(o=>o.f>0),out={};if(!ns.length)return out;const mn=Math.min(...ns.map(o=>o.f)),atMin=ns.filter(o=>o.f===mn);
+ const barre=atMin.length>=2&&fr.filter(f=>f>=0).length>=5&&!fr.includes(0);let prev=0;if(barre){atMin.forEach(o=>out[o.i]=1);prev=1}
+ ns.filter(o=>!(barre&&o.f===mn)).sort((a,b)=>a.f-b.f||a.i-b.i).forEach(o=>{prev=Math.min(4,Math.max(prev+1,o.f-mn+1));out[o.i]=prev});return out}
+const LABH={n:'Note names on every string',r:'R = root · 3 = major 3rd (♭3 = minor) · 5 = 5th · ♭7 = 7th. The roles stay the same in every key.',f:'1 = index · 2 = middle · 3 = ring · 4 = pinky · ○ = open string'};
+$('wsLab').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;labMode=b.dataset.l;for(const x of $('wsLab').children)x.classList.toggle('on',x===b);$('wsLabHint').textContent=LABH[labMode];wsDraw()};
+$('wsLabHint').textContent=LABH.n;
+// ---- Play Along
+let PA=null;const pafb=$('pafb');board(pafb,$('painl'),(s,f)=>{pluck(midiAt(s,f),.7);if(PA&&PA.running)paIn(midiAt(s,f),[s,f])});
+const PAPROG=PRESETS.filter(x=>x[1].length);let paP=0,paT=null;
+const TGTN={r:'root',5:'5th',3:'3rd',any:'chord note'},TGTH={r:'Roots: the note the chord is named after. The easiest, and it always sounds right.',5:'5ths: strong and open, the power-chord note.',3:'3rds: the note that makes a chord happy (major) or sad (minor). This is where melodies live.',any:'Any note of the chord: root, 3rd, 5th or 7th. Pick the one closest to your hand.'};
+function chordPcs(n){const r=rootOf(n),rest=n.replace(/^[A-G][♯#b]?/,''),minor=/^m(?!aj)/.test(rest),maj7=/maj7/.test(rest),sev=/7/.test(rest);const a={r,3:(r+(minor?3:4))%12,5:(r+7)%12};if(sev)a[7]=(r+(maj7?11:10))%12;return a}
+function paSetupUI(){$('paProg').innerHTML=PAPROG.map((x,i)=>`<button data-p="${i}" class="${i===paP?'on':''}">${x[0]}</button>`).join('');
+ for(const b of $('paTgt').children)b.classList.toggle('on',b.dataset.t===paT);$('paTgtHint').textContent=TGTH[paT];for(const b of $('paInp').children)b.classList.toggle('on',b.dataset.i===D.input)}
+$('paProg').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;paP=+b.dataset.p;paSetupUI();const sh=shapeOf(PAPROG[paP][1][0]);if(sh)strumShape(sh)};
+$('paTgt').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;paT=b.dataset.t;paSetupUI()};
+$('paInp').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;D.input=b.dataset.i;save();paSetupUI()};
+$('paBpm').oninput=e=>$('paBpmV').textContent=e.target.value;
+function openPa(){preloadAll();closeAll();for(const t of TABS)$('t-'+t).hidden=true;$('pa').hidden=false;$('paSetup').hidden=false;$('paRun').hidden=true;$('paEnd').hidden=true;
+ if(paT==null){paT={easy:'r',normal:'3',hard:'any'}[D.diff]||'r';$('paSpots').checked=D.diff==='easy';const bpm={easy:70,normal:85,hard:100}[D.diff]||80;$('paBpm').value=bpm;$('paBpmV').textContent=bpm}paSetupUI();window.scrollTo(0,0)}
+function paStopRun(){if(!PA)return;PA.running=false;clearTimeout(PA.t);micStop()}
+function closePa(){paStopRun();PA=null;$('pa').hidden=true;tab(curTab)}
+$('openPa').onclick=openPa;$('paquit').onclick=closePa;$('paStop').onclick=()=>{paStopRun();paEnd(true)};
+$('paGo').onclick=()=>{actx();const base=PAPROG[paP][1],seq=[];while(seq.length<8)seq.push(...base);if(seq.length<base.length*2)seq.push(...base);
+ PA={seq,bar:-1,beat:0,hits:0,streak:0,best:0,got:false,running:true,bpm:+$('paBpm').value,spots:$('paSpots').checked,hide:D.diff==='hard'};
+ $('paSetup').hidden=true;$('paRun').hidden=false;$('paEnd').hidden=true;$('paHits').textContent=0;$('paStreak').textContent=0;$('paChord').textContent='Ready…';$('paAsk').innerHTML='&nbsp;';$('paNext').textContent='Count in: 1 2 3 4';clearMarks(pafb);
+ if(D.input==='mic')micStart();if(D.input==='midi')midiStart();let ci=0;const count=()=>{if(!PA||!PA.running)return;beatUI(ci);click(ci===0);ci++;if(ci<4)PA.t=setTimeout(count,60000/PA.bpm);else PA.t=setTimeout(paBeat,60000/PA.bpm)};count()};
+function beatUI(b){[...$('paBeats').children].forEach((x,i)=>{x.classList.toggle('on',i===b);x.classList.toggle('one',i===0)})}
+function paTargets(ch){const a=chordPcs(ch);return paT==='any'?Object.values(a):[a[paT==='r'?'r':paT]]}
+function paMarkTargets(show){clearMarks(pafb);const ch=PA.seq[PA.bar],tg=paTargets(ch);if(!show)return;for(let s=0;s<6;s++)for(let f=0;f<=7;f++){const p2=pc(midiAt(s,f));if(tg.includes(p2))mark(pafb,s,f,'next',NAMES[p2])}}
+function paBeat(){if(!PA||!PA.running)return;const ms=60000/PA.bpm;
+ if(PA.beat===0){if(PA.bar>=0&&!PA.got){PA.streak=0;$('paStreak').textContent=0}
+  PA.bar++;if(PA.bar>=PA.seq.length)return paEnd(false);
+  const ch=PA.seq[PA.bar],nx=PA.seq[PA.bar+1];PA.got=false;PA.tg=paTargets(ch);$('paChord').textContent=ch;$('paNext').textContent=nx?'next: '+nx:'last bar!';$('paBar').textContent=(PA.bar+1)+'/'+PA.seq.length;
+  const nmz=[...new Set(PA.tg)].map(p2=>NAMES[p2]).join(' or ');$('paAsk').textContent='Play the '+TGTN[paT]+' of '+ch+(PA.hide?'':'  →  '+nmz);paMarkTargets(PA.spots)}
+ beatUI(PA.beat);click(PA.beat===0);const sh=shapeOf(PA.seq[PA.bar]);if(sh)strumShape(sh,PA.beat===0?.42:.26,PA.beat%2===1);
+ PA.beat=(PA.beat+1)%4;PA.t=setTimeout(paBeat,ms)}
+function paIn(m,at){if(!PA||!PA.running||PA.bar<0||PA.got)return;const ok=PA.tg.includes(pc(m));
+ if(ok){PA.got=true;PA.hits++;PA.streak++;PA.best=Math.max(PA.best,PA.streak);$('paHits').textContent=PA.hits;$('paStreak').textContent=PA.streak;flash(PA.streak>=4?'ON FIRE':'NICE','#5cf08a');if(at)mark(pafb,at[0],at[1],'good',NAMES[pc(m)])}
+ else if(at)mark(pafb,at[0],at[1],'bad',NAMES[pc(m)])}
+function paEnd(stopped){paStopRun();const n=Math.max(1,PA.bar+(stopped?0:0)),bars=stopped?Math.max(1,PA.bar+1):PA.seq.length,pct=Math.round(PA.hits/bars*100);
+ $('paRun').hidden=true;$('paEnd').hidden=false;addXP(PA.hits*5);if(PA.hits)markDaily('play');if(pct>=80&&!stopped)setTimeout(confetti,150);
+ const tip=pct>=80?(paT==='r'?'Roots nailed! Try 3rds next: that\'s where melodies live.':paT==='3'?'Great ear! Try "Any chord note" and start making little melodies.':'That\'s real soloing. Try a faster tempo!'):'Turn on "Show where the target notes are" and slow the tempo down. Then speed up.';
+ $('paEnd').innerHTML=coachBox(tip)+`<div style="font-family:var(--disp);font-size:30px;font-weight:700">${pct}%</div><div>${PA.hits} of ${bars} bars · best run ${PA.best}</div><div class="row" style="justify-content:center;margin-top:10px"><button id="paAgain" style="background:var(--hot);border-color:var(--hot);color:#2a0b0b">Play again</button><button id="paSet">Change setup</button><button id="paDone">Done</button></div>`;
+ $('paAgain').onclick=()=>$('paGo').click();$('paSet').onclick=()=>{$('paEnd').hidden=true;$('paSetup').hidden=false};$('paDone').onclick=closePa}
+
 putMascots();renderSongs();
 {const h=location.hash.slice(1),map={learn:'path',path:'path',games:'games',play:'play',me:'stats',stats:'stats',tuner:'tuner',home:'home'};tab(map[h]||'home')}
 if(!D.onboarded&&!Object.keys(D.cells).length)onboarding();else if(!D.onboarded){D.onboarded=1;save()}
-window.__G=()=>G;window.__SG=()=>SG;window.__fret={D,LEVELS,heardNote:m=>heardNote(m),get S(){return S}};
+window.__G=()=>G;window.__SG=()=>SG;window.__PA=()=>PA;window.__fret={D,LEVELS,heardNote:m=>heardNote(m),get S(){return S}};
 }
 </script>
 </body>
